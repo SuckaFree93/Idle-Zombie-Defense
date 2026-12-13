@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOLDFAST: Idle Zombie Defense</title>
+<meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures on a walled compound grid, assign survivors to scavenge, farm, guard or repair, and defend against nightly zombie hordes. It has a minimalist dark interface with resource counters, research, offline progress and a prestige evacuation. Similar to idle tower defense and incremental games.">
+<style>
+:root{
+  --bg:#0b0d10;--panel:#14171c;--panel2:#1b1f26;--line:#2a303a;--text:#eef1f5;--dim:#8d97a5;
+  --accent:#f2c14e;--danger:#ff5d5d;--ok:#5fc46a;
+  --scrap:#e08a3c;--food:#5fc46a;--ammo:#d9b44a;--power:#47c6e6;--intel:#a983f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100vh;min-height:600px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
+.brand span{color:var(--accent)}
+.brand small{display:block;font-size:9px;letter-spacing:.2em;color:var(--dim);font-weight:600}
+#resbar{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:7px;padding:3px 9px;min-width:122px}
+.chip .top{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.chip .ico{color:var(--c);font-weight:800;width:12px;text-align:center}
+.chip .nm{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.chip .val{font-weight:750;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
+.chip .bot{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums}
+.chip .cap{color:var(--dim)}
+.chip.full{border-color:var(--accent)}
+.chip.full .cap{color:var(--accent);font-weight:700}
+.pos{color:var(--ok)}.neg{color:var(--danger)}.zero{color:var(--dim)}
+.hbtns{display:flex;gap:6px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#4a5363;background:#222833}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:#16130a;border-color:var(--accent)}
+.btn.pri:hover:not(:disabled){background:#ffd466}
+.btn.red{background:#3a1717;border-color:#6b2a2a;color:#ffd0d0}
+.btn.sm{padding:3px 8px;font-size:12px}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;padding:10px;background:#07090b}
+#cvwrap{position:relative;width:100%;aspect-ratio:3/2;max-width:calc((100vh - 84px) * 1.5)}
+#cv{width:100%;height:100%;display:block;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:#1f251c}
+#wavebar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:12px;align-items:center;background:rgba(11,13,16,.88);
+  border:1px solid var(--line);border-radius:9px;padding:7px 10px;backdrop-filter:blur(3px)}
+#phase{font-weight:800;letter-spacing:.08em;min-width:86px}
+#phase.day{color:var(--accent)}#phase.night{color:#8fa8ff}
+.wmid{flex:1;min-width:0}
+#wtext{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wtext b{color:var(--text)}
+.bar{height:6px;background:#262c35;border-radius:4px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s linear}
+.minis{display:flex;flex-direction:column;gap:3px;width:120px;font-size:10px;color:var(--dim)}
+.mini{display:flex;align-items:center;gap:5px}
+.mini span{width:28px}
+.mini .bar{flex:1;margin:0;height:5px}
+#toasts{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:rgba(11,13,16,.92);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;animation:tin .25s ease-out}
+.toast.warn{border-color:var(--danger);color:#ffd2d2}.toast.good{border-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#legend{position:absolute;left:10px;bottom:10px;background:rgba(11,13,16,.8);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:10.5px;color:var(--dim);display:flex;gap:9px;flex-wrap:wrap;max-width:62%}
+#legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+aside{width:370px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:10px 4px;text-align:center;cursor:pointer;color:var(--dim);font-weight:700;border:0;border-bottom:2px solid transparent;background:none;letter-spacing:.03em}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:2px}
+#panel{flex:1;overflow:auto;padding:10px}
+#goal{margin:10px 10px 0;padding:8px 10px;border:1px dashed #4b4426;border-radius:8px;background:#1b1910;font-size:12px}
+#goal b{color:var(--accent)}
+#log{border-top:1px solid var(--line);padding:7px 10px;height:118px;overflow:hidden;font-size:11.5px;color:var(--dim)}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log .good{color:#a8e6ae}#log .warn{color:#ff9c9c}#log .info{color:#c9d4e2}
+h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px}
+.card.sel{border-color:var(--accent)}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.nm2{font-weight:700}
+.sub{font-size:11.5px;color:var(--dim)}
+.lvl{font-size:10px;font-weight:800;color:#16130a;background:var(--accent);border-radius:4px;padding:0 5px;margin-left:4px}
+.sw{width:26px;height:26px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#111}
+.cost{font-size:11.5px;font-weight:700;margin-right:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cost.lack{color:var(--danger)!important;text-decoration:line-through;opacity:.85}
+.costs{margin-top:4px}
+.roleRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.roleRow:last-child{border-bottom:0}
+.cnt{width:26px;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.pip{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.roster{font-size:11.5px}
+.roster .r{display:grid;grid-template-columns:1fr 66px 74px 46px;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #222832}
+.ebar{height:5px;background:#262c35;border-radius:3px;overflow:hidden}
+.ebar i{display:block;height:100%}
+.tier{margin-bottom:10px}
+.rnode{display:flex;gap:8px;align-items:center}
+.rnode.done{opacity:.6}
+.rnode.locked .nm2{color:var(--dim)}
+.tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:#26303c;color:#9fb3c8;letter-spacing:.04em}
+.tag.done{background:#1f3a24;color:#9fe0a6}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px}
+.kv span:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;z-index:50}
+#modal.on{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox h2{margin:0 0 8px;font-size:18px}
+.mbox p{color:var(--dim);margin:6px 0}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.gain{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+@media (max-width:980px){
+  main{flex-direction:column}
+  aside{width:auto;border-left:0;border-top:1px solid var(--line);height:48vh}
+  #cvwrap{max-width:100%}
+  #app{height:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">HOLD<span>FAST</span><small>IDLE ZOMBIE DEFENSE</small></div>
+    <div id="resbar"></div>
+    <div class="hbtns">
+      <button class="btn" id="btnSound" title="Synthesized sound effects">Sound: Off</button>
+      <button class="btn" id="btnSave">Save</button>
+    </div>
+  </header>
+  <main>
+    <section id="stage">
+      <div id="cvwrap">
+        <canvas id="cv" width="960" height="640"></canvas>
+        <div id="wavebar">
+          <div id="phase" class="day">DAY 1</div>
+          <div class="wmid">
+            <div id="wtext">Horde arrives in <b>0:40</b></div>
+            <div class="bar"><i id="wprog"></i></div>
+          </div>
+          <div class="minis">
+            <div class="mini"><span>WALL</span><div class="bar"><i id="wallbar" style="background:#9aa6b4"></i></div></div>
+            <div class="mini"><span>HQ</span><div class="bar"><i id="hqbar" style="background:#5fc46a"></i></div></div>
+          </div>
+          <button class="btn pri" id="btnEarly">Trigger Horde Early</button>
+        </div>
+        <div id="legend">
+          <span><i style="background:#f0954a"></i>Scavenge</span>
+          <span><i style="background:#62d26f"></i>Farm</span>
+          <span><i style="background:#5aa8ff"></i>Guard</span>
+          <span><i style="background:#f5d547"></i>Repair</span>
+          <span><i style="background:#9aa3ad"></i>Idle</span>
+          <span><i style="background:#7fae4e"></i>Shambler</span>
+          <span><i style="background:#cbdc8c"></i>Runner</span>
+          <span><i style="background:#a768d0"></i>Bloater</span>
+          <span><i style="background:#9a3a30"></i>Brute</span>
+        </div>
+        <div id="toasts"></div>
+      </div>
+    </section>
+    <aside>
+      <div class="tabs">
+        <button class="tab on" data-tab="build">Build</button>
+        <button class="tab" data-tab="surv">Survivors</button>
+        <button class="tab" data-tab="research">Research</button>
+        <button class="tab" data-tab="sector">Sector</button>
+      </div>
+      <div id="goal"></div>
+      <div id="panel"></div>
+      <div id="log"></div>
+    </aside>
+  </main>
+</div>
+<div id="modal"><div class="mbox"><h2 id="mtitle"></h2><div id="mbody"></div><div class="mbtns" id="mbtns"></div></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   HOLDFAST: Idle Zombie Defense
+   Architecture:
+     STATE      -> S (serializable) + transient arrays (Z, P, FX, TXT, T)
+     SIMULATION -> update(dt): econStep, updWave, updSurvivor, updZombie,
+                   updDefense, projectiles, particles
+     RENDER     -> render(): canvas only reads state
+     UI         -> uiTick(): DOM refresh at ~5 Hz with delegated clicks
+   ===================================================================== */
+
+// ---------------------------------------------------------------- constants
+const W = 960, H = 640, CELL = 60, GRID = 5;
+const GX = W / 2 - CELL * GRID / 2, GY = H / 2 - CELL * GRID / 2;
+const CX = W / 2, CY = H / 2;
+const WALL = { x0: GX - 18, y0: GY - 18, x1: GX + CELL * GRID + 18, y1: GY + CELL * GRID + 18 };
+const HQ_SLOT = 12;
+const SAVE_KEY = 'holdfast_save_v1';
+const OFFLINE_CAP = 8 * 3600;
+const TAU = Math.PI * 2;
+
+const RES = ['scrap', 'food', 'ammo', 'power', 'intel'];
+const RI = {
+  scrap: { name: 'Scrap', c: '#e08a3c', ico: '⚙︎' },
+  food:  { name: 'Food',  c: '#5fc46a', ico: '✿' },
+  ammo:  { name: 'Ammo',  c: '#d9b44a', ico: '▲' },
+  power: { name: 'Power', c: '#47c6e6', ico: 'ϟ' },
+  intel: { name: 'Intel', c: '#a983f0', ico: '◈' },
+};
+
+const ROLES = {
+  idle:   { name: 'Idle',     c: '#9aa3ad', desc: 'Rests near the HQ. Produces nothing.' },
+  scav:   { name: 'Scavenge', c: '#f0954a', desc: '+1.0 Scrap/s each. Leaves the walls by day.' },
+  farm:   { name: 'Farm',     c: '#62d26f', desc: '+0.7 Food/s each. Works at Farms.' },
+  guard:  { name: 'Guard',    c: '#5aa8ff', desc: 'Shoots from the wall: 5 dmg, 1 Ammo/shot.' },
+  repair: { name: 'Repair',   c: '#f5d547', desc: 'Restores 4 wall/HQ HP per second.' },
+};
+const ROLE_ORDER = ['scav', 'farm', 'guard', 'repair'];
+
+const STATE_INFO = {
+  idle: ['IDLE', 'Idle'], scavOut: ['SCAV', 'Heading out'], scavSearch: ['SCAV', 'Scavenging'],
+  scavBack: ['SCAV', 'Hauling loot'], shelter: ['HIDE', 'Sheltering'], toFarm: ['FARM', 'To farm'],
+  farm: ['FARM', 'Farming'], toPost: ['GRD', 'To post'], guard: ['GRD', 'Guarding'],
+  toRepair: ['REP', 'To repair'], repair: ['REP', 'Repairing'], standby: ['STBY', 'Standby'],
+  toRest: ['Zz', 'Tired'], rest: ['Zz', 'Resting'],
+};
+const WORK_ST = { scavOut: 1, scavSearch: 1, scavBack: 1, toFarm: 1, farm: 1, toPost: 1, guard: 1, toRepair: 1, repair: 1 };
+
+const BD = {
+  scav:    { name: 'Scavenger Post',  cost: { scrap: 30 }, col: '#e08a3c', pw: 0,   abbr: 'SC',
+             info: l => `+${f1(0.6 * l)} Scrap/s, +${25 * l}% scavenger yield` },
+  farm:    { name: 'Hydroponic Farm', cost: { scrap: 25 }, col: '#5fc46a', pw: 0.3, abbr: 'FM',
+             info: l => `+${f1(0.5 * l)} Food/s, +${25 * l}% farmer yield` },
+  gen:     { name: 'Generator',       cost: { scrap: 40 }, col: '#47c6e6', pw: 0,   abbr: 'GN',
+             info: l => `+${f1(2 * l)} Power/s` },
+  tower:   { name: 'Watchtower',      cost: { scrap: 50, ammo: 10 }, col: '#d6dde5', pw: 0.2, abbr: 'WT',
+             info: l => `${f1(towerDmg(l))} dmg, range ${Math.round(towerRange(l))}, 0.5 Ammo/shot` },
+  barr:    { name: 'Barricade',       cost: { scrap: 35 }, col: '#b08a5e', pw: 0,   abbr: 'BR',
+             info: l => `+${150 * l} max wall HP, +${l} wall armor` },
+  shop:    { name: 'Ammo Workshop',   cost: { scrap: 60 }, col: '#d9b44a', pw: 0.5, abbr: 'AW',
+             info: l => `Presses ${f1(l * (has('press') ? 1.6 : 1))} Scrap into Ammo per second` },
+  shelter: { name: 'Shelter',         cost: { scrap: 40, food: 10 }, col: '#c08cf0', pw: 0, abbr: 'SH',
+             info: l => `+${3 * l} population cap, +${50 * l}% rest speed` },
+  radio:   { name: 'Radio Tower',     cost: { scrap: 80, power: 15 }, col: '#a983f0', pw: 0.6, abbr: 'RT',
+             info: l => `+${f1(0.4 * l)} Intel/s, recruits ${Math.round((1 - Math.pow(0.92, l)) * 100)}% cheaper` },
+  store:   { name: 'Storage Depot',   cost: { scrap: 70 }, col: '#8fa3b8', pw: 0,   abbr: 'SD',
+             info: l => `+${60 * l}% storage for all resources` },
+};
+const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store'];
+
+const ZT = {
+  shambler: { name: 'Shambler', hp: 20,  spd: 23, dps: 4,  r: 7,   col: '#7fae4e', drop: 1 },
+  runner:   { name: 'Runner',   hp: 12,  spd: 46, dps: 3,  r: 5.5, col: '#cbdc8c', drop: 1 },
+  bloater:  { name: 'Bloater',  hp: 45,  spd: 17, dps: 0,  r: 11,  col: '#a768d0', drop: 3, burst: 60 },
+  brute:    { name: 'Brute',    hp: 140, spd: 14, dps: 16, r: 12,  col: '#9a3a30', drop: 8, armor: 3 },
+};
+
+const RS = [
+  { id: 'routes',     tier: 1, cost: 15, req: [], name: 'Scavenging Routes', desc: '+30% Scrap production' },
+  { id: 'hydro',      tier: 1, cost: 15, req: [], name: 'Hydroponics II',    desc: '+30% Food production' },
+  { id: 'ballistics', tier: 1, cost: 20, req: [], name: 'Ballistics',        desc: '+30% tower, guard and HQ damage' },
+  { id: 'walls',      tier: 1, cost: 20, req: [], name: 'Reinforced Walls',  desc: '+40% max wall HP' },
+  { id: 'rations',    tier: 2, cost: 40, req: ['hydro'],      name: 'Efficient Rations', desc: 'Survivors eat 30% less' },
+  { id: 'press',      tier: 2, cost: 40, req: ['routes'],     name: 'Ammo Press',        desc: '+60% workshop output' },
+  { id: 'optics',     tier: 2, cost: 45, req: ['ballistics'], name: 'Night Optics',      desc: '+20% tower range' },
+  { id: 'autorepair', tier: 2, cost: 45, req: ['walls'],      name: 'Auto-Repair',       desc: 'Wall regenerates 1% per second by day' },
+  { id: 'medicine',   tier: 2, cost: 35, req: [],             name: 'Field Medicine',    desc: 'Rest 2x faster, tire 25% slower' },
+  { id: 'signal',     tier: 3, cost: 80, req: ['medicine'],   name: 'Signal Boost',      desc: 'A free survivor arrives after each cleared wave' },
+  { id: 'incendiary', tier: 3, cost: 90, req: ['ballistics', 'press'], name: 'Incendiary Rounds', desc: '+60% dmg vs Brutes, tower shots splash' },
+  { id: 'offline',    tier: 3, cost: 70, req: ['routes'],     name: 'Offline Logistics', desc: 'Offline efficiency 50% to 80%' },
+];
+const RSMAP = Object.fromEntries(RS.map(r => [r.id, r]));
+
+const NAMES = ['Mara', 'Theo', 'Juno', 'Ravi', 'Ines', 'Cole', 'Nadia', 'Booker', 'Yuki', 'Silas', 'Pia', 'Dante',
+  'Odette', 'Ezra', 'Lena', 'Marcus', 'Wren', 'Hollis', 'Tamsin', 'Kofi', 'Rosa', 'Idris', 'Vera', 'Abel',
+  'Greer', 'Otto', 'Sana', 'Lucan', 'Fern', 'Bram'];
+
+const GOALS = [
+  { text: 'Build a Scavenger Post (click Build below)', done: () => lv('scav') > 0, reward: { scrap: 15 } },
+  { text: 'Assign your idle survivor to Guard (Survivors tab)', done: () => roleCount('guard') > 0, reward: { ammo: 15 } },
+  { text: 'Build a Watchtower near the wall', done: () => lv('tower') > 0, reward: { scrap: 20 } },
+  { text: 'Survive the first horde', done: () => S.wave >= 2, reward: { food: 20 } },
+  { text: 'Build a Generator for Power', done: () => lv('gen') > 0, reward: { scrap: 25 } },
+  { text: 'Build a Radio Tower to gather Intel', done: () => lv('radio') > 0, reward: { intel: 10 } },
+  { text: 'Complete any research', done: () => Object.keys(S.research).length > 0, reward: { scrap: 30 } },
+  { text: 'Upgrade any building to level II', done: () => S.slots.some((b, i) => b && i !== HQ_SLOT && b.l >= 2), reward: { scrap: 30 } },
+  { text: 'Recruit a new survivor', done: () => S.survivors.length >= 4, reward: { food: 25 } },
+  { text: 'Upgrade the Command Post', done: () => hqL() >= 2, reward: { scrap: 60 } },
+  { text: 'Survive wave 5', done: () => S.wave >= 6, reward: { intel: 30 } },
+  { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 } },
+];
+
+// ---------------------------------------------------------------- utils
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rand = (a, b) => a + Math.random() * (b - a);
+const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+const f1 = n => (Math.round(n * 10) / 10).toString();
+function fmt(n) {
+  n = Math.floor(n + 1e-9);
+  const a = Math.abs(n);
+  if (a < 10000) return String(n);
+  const u = ['K', 'M', 'B', 'T']; let v = a, i = -1;
+  while (v >= 1000 && i < 3) { v /= 1000; i++; }
+  return (n < 0 ? '-' : '') + v.toFixed(v < 100 ? 1 : 0) + u[i];
+}
+function fmtR(n) {
+  const a = Math.abs(n);
+  const s = n > 0.005 ? '+' : n < -0.005 ? '−' : '';
+  return s + (a < 10 ? a.toFixed(2) : a < 100 ? a.toFixed(1) : fmt(a)) + '/s';
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}h ${m}m` : `${m}:${String(s).padStart(2, '0')}`;
+}
+function lerpAng(a, b, t) { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * t; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ---------------------------------------------------------------- state
+let S;                          // persistent game state
+let Z = [], P = [], FX = [], TXT = [], T = {};   // transient sim objects
+let hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
+let night = { queue: [], timer: 0, interval: 1, total: 0 };
+let econ = null;                // last computed economy rates
+let sel = -1, hover = -1;
+let shake = 0, nightAmt = 0, breachFlash = 0;
+let ammoUsed = 0, ammoUseEMA = 0;
+let breachAnnounced = false;
+let logLines = [];
+
+function newState(meta) {
+  const st = {
+    v: 1,
+    res: { scrap: 80, food: 40, ammo: 60, power: 20, intel: 0 },
+    slots: Array(25).fill(null),
+    survivors: [],
+    nextSid: 1,
+    research: {},
+    wave: 1, phase: 'day', dayTimer: 40, dayLen: 40, earlyBonus: 1,
+    wall: 200, hqHp: 300,
+    goal: 0,
+    stats: { kills: 0, wavesCleared: 0, overruns: 0, playTime: 0, early: 0 },
+    meta: Object.assign({ sector: 1, beacons: 0, evacs: 0, bestWave: 0 }, meta || {}),
+    sound: false,
+    savedAt: Date.now(),
+  };
+  st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
+  return st;
+}
+function makeSurvivor(role, name) {
+  const used = new Set(S.survivors.map(s => s.name));
+  const pool = NAMES.filter(n => !used.has(n));
+  const s = { id: S.nextSid++, name: name || (pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'Survivor ' + S.nextSid), role: role || 'idle', energy: rand(0.75, 1) };
+  initSurvivor(s);
+  return s;
+}
+function initSurvivor(s) {
+  s.x = CX + rand(-24, 24); s.y = CY + rand(28, 40);
+  s.path = []; s.st = 'idle'; s.timer = 0; s.cool = rand(0, 1); s.anim = rand(0, 6); s.ang = 0; s.flash = 0;
+  s.spd = 44; s.rt = null;
+}
+
+// ---------------------------------------------------------------- derived stats
+function lv(t) { let n = 0; for (const b of S.slots) if (b && b.t === t) n += b.l; return n; }
+function hqL() { return S.slots[HQ_SLOT].l; }
+function has(r) { return !!S.research[r]; }
+function roleCount(r) { return S.survivors.filter(s => s.role === r).length; }
+function prodMult() { return 1 + 0.1 * S.meta.beacons; }
+function dmgMult() { return (1 + 0.05 * S.meta.beacons) * (has('ballistics') ? 1.3 : 1); }
+function caps() {
+  const m = (1 + 0.6 * lv('store')) * (1 + 0.5 * (hqL() - 1));
+  return { scrap: 300 * m, food: 200 * m, ammo: 150 * m, power: 100 * m, intel: 200 * m };
+}
+function wallMax() { return (200 + 150 * lv('barr') + 100 * (hqL() - 1)) * (has('walls') ? 1.4 : 1); }
+function hqMax() { return 300 * hqL(); }
+function popCap() { return 4 + 2 * (hqL() - 1) + 3 * lv('shelter'); }
+function maxLevel(t) { return t === 'hq' ? 5 : Math.min(5, hqL() + 1); }
+function towerDmg(l) { return 9 * Math.pow(1.5, l - 1) * dmgMult(); }
+function towerRange(l) { return (180 + 15 * (l - 1)) * (has('optics') ? 1.2 : 1); }
+function hqDmg() { return 6 * Math.pow(1.5, hqL() - 1) * dmgMult(); }
+function hqRange() { return 265 + 20 * (hqL() - 1); }
+function waveHpMult(n) { n = n || S.wave; return Math.pow(1.13, n - 1) * (1 + 0.12 * (S.meta.sector - 1)); }
+function zDmgScale() { return Math.pow(waveHpMult(), 0.6); }
+function restRate() { const sh = lv('shelter'); return (1 + 0.5 * sh) / 20 * (has('medicine') ? 2 : 1); }
+function recruitCost() { return { food: Math.ceil(20 * Math.pow(1.4, Math.max(0, S.survivors.length - 3)) * Math.pow(0.92, lv('radio'))) }; }
+function buildCost(t, l) {
+  if (t === 'hq') {
+    const c = { scrap: Math.ceil(150 * Math.pow(2.4, l - 1)) };
+    if (l >= 2) { c.food = Math.ceil(50 * Math.pow(2, l - 2)); c.power = Math.ceil(30 * Math.pow(2, l - 2)); }
+    return c;
+  }
+  const c = {}, m = Math.pow(1.65, l);
+  for (const k in BD[t].cost) c[k] = Math.ceil(BD[t].cost[k] * m);
+  return c;
+}
+function refundOf(b) {
+  const r = {};
+  for (let l = 0; l < b.l; l++) { const c = buildCost(b.t, l); for (const k in c) r[k] = (r[k] || 0) + c[k] * 0.5; }
+  return r;
+}
+function afford(c) { for (const k in c) if (S.res[k] + 1e-6 < c[k]) return false; return true; }
+function pay(c) { for (const k in c) S.res[k] -= c[k]; }
+function gain(c) { const cp = caps(); for (const k in c) S.res[k] = clamp(S.res[k] + c[k], 0, cp[k]); }
+function costStr(c) { return Object.keys(c).map(k => `<span class="cost" data-r="${k}" data-a="${c[k]}" style="color:${RI[k].c}">${RI[k].ico} ${fmt(c[k])}</span>`).join(''); }
+function slotC(i) { const r = Math.floor(i / GRID), c = i % GRID; return { x: GX + c * CELL + CELL / 2, y: GY + r * CELL + CELL / 2 }; }
+function isInside(x, y) { return x > WALL.x0 && x < WALL.x1 && y > WALL.y0 && y < WALL.y1; }
+function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10) : 0; }
+
+// ---------------------------------------------------------------- economy (pure; shared by live + offline)
+function liveWorkers() {
+  const w = { scav: 0, farm: 0 };
+  for (const s of S.survivors) if (WORK_ST[s.st]) { if (s.role === 'scav') w.scav++; else if (s.role === 'farm') w.farm++; }
+  return w;
+}
+function offlineWorkers() { return { scav: roleCount('scav') * 0.85, farm: roleCount('farm') * 0.85 }; }
+function computeRates(w) {
+  const pm = prodMult(), hl = hqL();
+  const sv = lv('scav'), fm = lv('farm'), gn = lv('gen'), sh = lv('shop'), tw = lv('tower'), rd = lv('radio');
+  const pProd = (hl * 0.5 + gn * 2) * pm;
+  const pCons = fm * 0.3 + sh * 0.5 + tw * 0.2 + rd * 0.6;
+  const pNet = pProd - pCons;
+  const pe = (S.res.power <= 0.01 && pNet < 0) ? (pCons > 0 ? pProd / pCons : 1) : 1;
+  const foodProd = (fm * 0.5 * pe + w.farm * 0.7 * (1 + 0.25 * fm)) * (has('hydro') ? 1.3 : 1) * pm;
+  const foodCons = S.survivors.length * 0.15 * (has('rations') ? 0.7 : 1);
+  const fNet = foodProd - foodCons;
+  const starving = S.res.food <= 0.01 && fNet < 0;
+  const se = starving ? 0.5 : 1;
+  const scrapProd = (hl * 1 + sv * 0.6 + w.scav * 1.0 * (1 + 0.25 * sv) * se) * (has('routes') ? 1.3 : 1) * pm;
+  const ammoRate = sh * 1.0 * pe * (has('press') ? 1.6 : 1) * pm;
+  const intel = rd * 0.4 * pe * pm;
+  return { scrapProd, ammoRate, food: fNet, foodProd, foodCons, power: pNet, pProd, pCons, intel, pe, starving };
+}
+function econStep(dt, w) {
+  const r = computeRates(w), c = caps(), R = S.res;
+  R.scrap = clamp(R.scrap + r.scrapProd * dt, 0, c.scrap);
+  const conv = Math.max(0, Math.min(r.ammoRate * dt, R.scrap, c.ammo - R.ammo));
+  R.scrap -= conv; R.ammo += conv;
+  r.ammoEff = dt > 0 ? conv / dt : 0;
+  R.food = clamp(R.food + r.food * dt, 0, c.food);
+  R.power = clamp(R.power + r.power * dt, 0, c.power);
+  R.intel = clamp(R.intel + r.intel * dt, 0, c.intel);
+  return r;
+}
+function simulateOffline(sec, eff) {
+  const w = offlineWorkers();
+  let rem = sec * eff;
+  while (rem > 0) { const d = Math.min(10, rem); econStep(d, w); rem -= d; }
+}
+
+// ---------------------------------------------------------------- survivors AI
+const GATES = [
+  { x: CX, y: WALL.y0, nx: 0, ny: -1 }, { x: CX, y: WALL.y1, nx: 0, ny: 1 },
+  { x: WALL.x0, y: CY, nx: -1, ny: 0 }, { x: WALL.x1, y: CY, nx: 1, ny: 0 },
+];
+function gateFor(x, y) {
+  const dx = (x - CX) / (WALL.x1 - WALL.x0), dy = (y - CY) / (WALL.y1 - WALL.y0);
+  const g = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? GATES[2] : GATES[3]) : (dy < 0 ? GATES[0] : GATES[1]);
+  return { in: { x: g.x - g.nx * 16, y: g.y - g.ny * 16 }, out: { x: g.x + g.nx * 16, y: g.y + g.ny * 16 } };
+}
+function pathTo(s, x, y) {
+  const a = isInside(s.x, s.y), b = isInside(x, y);
+  s.path = [];
+  if (a && !b) { const g = gateFor(x, y); s.path.push(g.in, g.out); }
+  else if (!a && b) { const g = gateFor(s.x, s.y); s.path.push(g.out, g.in); }
+  s.path.push({ x, y });
+}
+function moveAlong(s, dt) {
+  if (!s.path.length) return true;
+  const p = s.path[0], dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), sp = s.spd * dt;
+  if (d <= sp) { s.x = p.x; s.y = p.y; s.path.shift(); return s.path.length === 0; }
+  s.x += dx / d * sp; s.y += dy / d * sp;
+  return false;
+}
+function nearHQ() { const a = rand(0, TAU), r = rand(36, 60); return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r }; }
+function perimPoint(t, inset) {
+  const x0 = WALL.x0 + inset, y0 = WALL.y0 + inset, x1 = WALL.x1 - inset, y1 = WALL.y1 - inset;
+  const w = x1 - x0, h = y1 - y0, per = 2 * (w + h);
+  let d = (((t % 1) + 1) % 1) * per;
+  if (d < w) return { x: x0 + d, y: y0 }; d -= w;
+  if (d < h) return { x: x1, y: y0 + d }; d -= h;
+  if (d < w) return { x: x1 - d, y: y1 }; d -= w;
+  return { x: x0, y: y1 - d };
+}
+function guardPost(s) {
+  const gs = S.survivors.filter(q => q.role === 'guard');
+  const i = Math.max(0, gs.indexOf(s));
+  return perimPoint((i + 0.5) / gs.length + 0.125, 9);
+}
+function refreshGuards() {
+  for (const s of S.survivors) if (s.role === 'guard' && (s.st === 'guard' || s.st === 'toPost')) {
+    const p = guardPost(s); s.st = 'toPost'; pathTo(s, p.x, p.y);
+  }
+}
+function startScav(s) {
+  let x, y, tries = 0;
+  do {
+    const a = rand(0, TAU), r = rand(210, 300);
+    x = clamp(CX + Math.cos(a) * r * 1.35, 24, W - 24);
+    y = clamp(CY + Math.sin(a) * r, 64, H - 24);
+  } while (isInside(x - 20, y - 20) && isInside(x + 20, y + 20) && ++tries < 20);
+  s.st = 'scavOut'; pathTo(s, x, y);
+}
+function goFarm(s) {
+  const farms = [];
+  S.slots.forEach((b, i) => { if (b && b.t === 'farm') farms.push(i); });
+  let p;
+  if (farms.length) { const c = slotC(farms[Math.floor(Math.random() * farms.length)]); p = { x: c.x + rand(-15, 15), y: c.y + rand(-12, 16) }; }
+  else p = { x: CX + rand(-24, 24), y: CY + rand(34, 42) };
+  s.st = 'toFarm'; pathTo(s, p.x, p.y);
+}
+function chooseRepair(s) {
+  if (S.hqHp < hqMax() - 0.5) { s.st = 'toRepair'; s.rt = 'hq'; const p = nearHQ(); pathTo(s, p.x, p.y); }
+  else if (S.wall < wallMax() - 0.5) { s.st = 'toRepair'; s.rt = 'wall'; const p = perimPoint(Math.random(), 9); pathTo(s, p.x, p.y); }
+  else { s.st = 'standby'; s.timer = 3; const p = nearHQ(); pathTo(s, p.x, p.y); }
+}
+function goRest(s) {
+  const sh = [];
+  S.slots.forEach((b, i) => { if (b && b.t === 'shelter') sh.push(i); });
+  let p;
+  if (sh.length) {
+    let best = sh[0], bd = 1e9;
+    for (const i of sh) { const c = slotC(i), d = dist(c.x, c.y, s.x, s.y); if (d < bd) { bd = d; best = i; } }
+    const c = slotC(best); p = { x: c.x + rand(-12, 12), y: c.y + rand(-8, 14) };
+  } else p = nearHQ();
+  s.st = 'toRest'; pathTo(s, p.x, p.y);
+}
+function assign(s) {
+  s.path = []; s.timer = 0;
+  switch (s.role) {
+    case 'scav':
+      if (S.phase === 'night') { s.st = 'shelter'; const p = nearHQ(); pathTo(s, p.x, p.y); }
+      else startScav(s);
+      break;
+    case 'farm': goFarm(s); break;
+    case 'guard': { s.st = 'toPost'; const p = guardPost(s); pathTo(s, p.x, p.y); break; }
+    case 'repair': chooseRepair(s); break;
+    default: { s.st = 'idle'; s.timer = rand(1, 3); const p = nearHQ(); pathTo(s, p.x, p.y); }
+  }
+}
+function updSurvivor(s, dt) {
+  const se = econ.starving ? 0.5 : 1;
+  s.anim += dt; s.flash = Math.max(0, s.flash - dt);
+  if (WORK_ST[s.st]) s.energy -= dt / 90 * (has('medicine') ? 0.75 : 1);
+  else if (s.st !== 'rest' && s.st !== 'toRest') s.energy = Math.min(1, s.energy + dt / 90);
+  if (WORK_ST[s.st] && s.energy < (S.phase === 'night' && s.role === 'guard' ? 0.03 : 0.15)) goRest(s);
+  s.spd = s.role === 'scav' ? 50 : 44;
+  const arrived = moveAlong(s, dt);
+  switch (s.st) {
+    case 'idle':
+      if (arrived) { s.timer -= dt; if (s.timer <= 0) { s.timer = rand(2, 5); const p = nearHQ(); pathTo(s, p.x, p.y); } }
+      break;
+    case 'scavOut': if (arrived) { s.st = 'scavSearch'; s.timer = rand(3, 5); } break;
+    case 'scavSearch':
+      s.timer -= dt;
+      if (s.timer <= 0) { s.st = 'scavBack'; pathTo(s, CX + rand(-16, 16), CY + rand(28, 36)); }
+      break;
+    case 'scavBack': if (arrived) { addText(s.x, s.y - 12, '+loot', '#f0954a'); startScav(s); } break;
+    case 'shelter': break;
+    case 'toFarm': if (arrived) { s.st = 'farm'; s.timer = rand(6, 10); } break;
+    case 'farm': s.timer -= dt; if (s.timer <= 0) goFarm(s); break;
+    case 'toPost': if (arrived) s.st = 'guard'; break;
+    case 'guard': guardAct(s, dt, se); break;
+    case 'toRepair': if (arrived) s.st = 'repair'; break;
+    case 'repair': {
+      const amt = 4 * se * dt;
+      if (s.rt === 'hq') { S.hqHp = Math.min(hqMax(), S.hqHp + amt); if (S.hqHp >= hqMax() - 0.01) chooseRepair(s); }
+      else { S.wall = Math.min(wallMax(), S.wall + amt); if (S.wall >= wallMax() - 0.01) chooseRepair(s); }
+      if (Math.random() < dt * 5) sparks(s.x + rand(-4, 4), s.y - 4, '#ffe066', 3);
+      break;
+    }
+    case 'standby': s.timer -= dt; if (s.timer <= 0) chooseRepair(s); break;
+    case 'toRest': if (arrived) s.st = 'rest'; break;
+    case 'rest':
+      s.energy += dt * restRate();
+      if (s.energy >= 1) { s.energy = 1; assign(s); }
+      break;
+  }
+}
+function guardAct(s, dt, se) {
+  s.cool -= dt;
+  if (s.cool > 0) return;
+  const t = nearestZombie(s.x, s.y, 140);
+  if (!t) { s.cool = 0.2; return; }
+  s.ang = Math.atan2(t.y - s.y, t.x - s.x);
+  if (S.res.ammo >= 1) {
+    S.res.ammo -= 1; ammoUsed += 1;
+    fire(s.x, s.y, t, 5 * dmgMult() * se, '#a9d4ff', 0);
+    s.cool = 1; s.flash = 0.08; sfx('shot2');
+  } else if (dist(s.x, s.y, t.x, t.y) < 38) {
+    hitZ(t, 2 * dmgMult() * se); s.cool = 1; s.flash = 0.08;
+  } else s.cool = 0.25;
+}
+
+// ---------------------------------------------------------------- zombies & combat
+function waveList(n) {
+  const k = S.meta.sector, L = [];
+  const sh = Math.floor(3 + 1.5 * n) + (k - 1);
+  for (let i = 0; i < sh; i++) L.push('shambler');
+  if (n >= 3) for (let i = 0; i < Math.floor((n - 1) / 2); i++) L.push('runner');
+  if (n >= 7) for (let i = 0; i < Math.floor((n - 5) / 3); i++) L.push('bloater');
+  shuffle(L);
+  let br = 0;
+  if (n % 5 === 0) br += 1 + Math.floor(n / 10);
+  if (n >= 9) br += Math.floor((n - 5) / 4);
+  for (let i = 0; i < br; i++) L.push('brute');   // brutes lead the rear
+  return L;
+}
+function spawnZombie(type) {
+  const d = ZT[type], m = waveHpMult();
+  const a = Math.random() * TAU;
+  const ca = Math.abs(Math.cos(a)) || 1e-6, sa = Math.abs(Math.sin(a)) || 1e-6;
+  const k = Math.min((W / 2 + 18) / ca, (H / 2 + 18) / sa);
+  Z.push({
+    type, x: CX + Math.cos(a) * k, y: CY + Math.sin(a) * k, hp: d.hp * m, max: d.hp * m,
+    spd: d.spd * rand(0.9, 1.12), r: d.r, st: 'walk', inside: false,
+    tx: CX + rand(-110, 110), ty: CY + rand(-110, 110), wob: rand(0, 6), hit: 0, atk: 0, dead: false,
+  });
+}
+function touchingWall(z) {
+  return z.x > WALL.x0 - z.r - 3 && z.x < WALL.x1 + z.r + 3 && z.y > WALL.y0 - z.r - 3 && z.y < WALL.y1 + z.r + 3;
+}
+function updZombie(z, dt) {
+  const d = ZT[z.type], sc = zDmgScale();
+  z.wob += dt * (z.type === 'runner' ? 12 : 4);
+  if (z.hit > 0) z.hit -= dt;
+  if (z.st === 'walk') {
+    const tx = z.inside ? CX : z.tx, ty = z.inside ? CY : z.ty;
+    const dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);
+    if (z.inside && dd < 30 + z.r) { if (d.burst) return explode(z, 'hq'); z.st = 'hq'; return; }
+    if (!z.inside && touchingWall(z)) {
+      if (S.wall > 0) { if (d.burst) return explode(z, 'wall'); z.st = 'wall'; return; }
+      z.inside = true;
+    }
+    if (dd > 1) { z.x += dx / dd * z.spd * dt; z.y += dy / dd * z.spd * dt; }
+  } else if (z.st === 'wall') {
+    if (S.wall <= 0) { z.st = 'walk'; z.inside = true; return; }
+    const dps = Math.max(d.dps * 0.25, d.dps - 0.5 * lv('barr')) * sc;
+    S.wall = Math.max(0, S.wall - dps * dt);
+    z.atk += dt;
+    if (z.atk > 0.7) { z.atk = 0; dust(z.x, z.y); if (d.dps > 10) shake = Math.max(shake, 2.5); sfx('thud'); }
+    if (S.wall <= 0 && !breachAnnounced) {
+      breachAnnounced = true;
+      toast('The wall is BREACHED! Defend the HQ!', 'warn'); log('Wall breached!', 'warn'); sfx('alarm');
+    }
+  } else if (z.st === 'hq') {
+    S.hqHp -= d.dps * sc * dt;
+    breachFlash = 1;
+    z.atk += dt;
+    if (z.atk > 0.6) { z.atk = 0; dust(z.x, z.y); }
+    if (S.hqHp <= 0) overrun();
+  }
+}
+function explode(z, target) {
+  const dmg = ZT[z.type].burst * Math.sqrt(waveHpMult());
+  if (target === 'wall') S.wall = Math.max(0, S.wall - dmg);
+  else { S.hqHp -= dmg; breachFlash = 1; }
+  z.dead = true;
+  for (let i = 0; i < 26; i++) {
+    const a = rand(0, TAU), v = rand(30, 140);
+    FX.push({ x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.4, 0.9), max: 0.9, col: i % 3 ? '#b07ad8' : '#e0c3ff', sz: rand(2, 4.5) });
+  }
+  addText(z.x, z.y - 14, '-' + Math.round(dmg), '#ff8080');
+  shake = Math.max(shake, 6); sfx('boom');
+  if (target === 'hq' && S.hqHp <= 0) overrun();
+}
+function nearestZombie(x, y, r) {
+  let best = null, bd = r;
+  for (const z of Z) { if (z.dead) continue; const d = dist(x, y, z.x, z.y) - z.r; if (d < bd) { bd = d; best = z; } }
+  return best;
+}
+function fire(x, y, t, dmg, col, splash) {
+  P.push({ x, y, px: x, py: y, t, tx: t.x, ty: t.y, dmg, col, splash, spd: 560, done: false });
+  FX.push({ x, y, vx: 0, vy: 0, life: 0.06, max: 0.06, col: '#fff3c4', sz: 4 });
+}
+function updProjectile(p, dt) {
+  if (p.t && !p.t.dead) { p.tx = p.t.x; p.ty = p.t.y; }
+  p.px = p.x; p.py = p.y;
+  const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), sp = p.spd * dt;
+  if (d <= sp + 2) {
+    p.done = true;
+    if (p.t && !p.t.dead) hitZ(p.t, p.dmg);
+    if (p.splash) {
+      for (const z of Z) if (z !== p.t && !z.dead && dist(z.x, z.y, p.tx, p.ty) < p.splash) hitZ(z, p.dmg * 0.4);
+      for (let i = 0; i < 6; i++) { const a = rand(0, TAU), v = rand(20, 70); FX.push({ x: p.tx, y: p.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4, max: 0.4, col: i % 2 ? '#ff9d3c' : '#ffd36b', sz: 2.5 }); }
+    }
+    return;
+  }
+  p.x += dx / d * sp; p.y += dy / d * sp;
+}
+function hitZ(z, dmg) {
+  if (z.dead) return;
+  const d = ZT[z.type];
+  let e = dmg;
+  if (z.type === 'brute' && has('incendiary')) e *= 1.6;
+  e = Math.max(1, e - (d.armor || 0));
+  z.hp -= e; z.hit = 0.08;
+  sparks(z.x, z.y, '#d7f5a0', 2);
+  if (z.hp <= 0) killZ(z);
+}
+function killZ(z) {
+  z.dead = true;
+  S.stats.kills++;
+  const d = ZT[z.type];
+  const amt = Math.max(1, Math.round(d.drop * Math.sqrt(waveHpMult()) * prodMult()));
+  gain({ scrap: amt });
+  addText(z.x, z.y - 10, '+' + amt, RI.scrap.c);
+  const n = z.type === 'bloater' ? 22 : z.type === 'brute' ? 18 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), v = rand(15, z.type === 'bloater' ? 120 : 60);
+    FX.push({ x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.8), max: 0.8, col: i % 2 ? d.col : '#3b4a24', sz: rand(1.5, 3.5) });
+  }
+  FX.push({ x: z.x, y: z.y, vx: 0, vy: 0, life: 6, max: 6, col: 'rgba(40,52,22,0.55)', sz: z.r + 2, decal: true });
+  sfx('die');
+}
+function updDefense(dt) {
+  const pe = econ.pe;
+  for (let i = 0; i < 25; i++) {
+    const b = S.slots[i];
+    if (!b || b.t !== 'tower') continue;
+    const st = T[i] || (T[i] = { cool: rand(0, 0.5), ang: -Math.PI / 2, flash: 0 });
+    st.cool -= dt; st.flash = Math.max(0, st.flash - dt);
+    const c = slotC(i);
+    const t = nearestZombie(c.x, c.y, towerRange(b.l));
+    if (!t) continue;
+    const ta = Math.atan2(t.y - c.y, t.x - c.x);
+    st.ang = lerpAng(st.ang, ta, Math.min(1, dt * 12));
+    if (st.cool <= 0 && S.res.ammo >= 0.5) {
+      S.res.ammo -= 0.5; ammoUsed += 0.5;
+      fire(c.x + Math.cos(st.ang) * 14, c.y - 6 + Math.sin(st.ang) * 14, t, towerDmg(b.l), '#ffe08a', has('incendiary') ? 28 : 0);
+      st.cool = 0.8 / Math.max(0.2, pe); st.flash = 0.07; sfx('shot');
+    }
+  }
+  hqGun.cool -= dt; hqGun.flash = Math.max(0, hqGun.flash - dt);
+  const t = nearestZombie(CX, CY, hqRange());
+  if (t) {
+    hqGun.ang = lerpAng(hqGun.ang, Math.atan2(t.y - CY, t.x - CX), Math.min(1, dt * 10));
+    if (hqGun.cool <= 0) {
+      fire(CX + Math.cos(hqGun.ang) * 16, CY + Math.sin(hqGun.ang) * 16, t, hqDmg(), '#ffffff', 0);
+      hqGun.cool = 0.8; hqGun.flash = 0.07; sfx('shot');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- waves
+function startNight(bonus) {
+  S.phase = 'night'; S.earlyBonus = bonus;
+  night.queue = waveList(S.wave);
+  night.total = night.queue.length;
+  night.interval = 12 / night.total; night.timer = 0;
+  breachAnnounced = false;
+  for (const s of S.survivors) if (s.role === 'scav' && WORK_ST[s.st]) { s.st = 'shelter'; const p = nearHQ(); pathTo(s, p.x, p.y); }
+  const types = [...new Set(night.queue)].map(t => ZT[t].name).join(', ');
+  toast(`Night ${S.wave}: ${night.total} zombies incoming`, 'warn');
+  log(`Wave ${S.wave} begins: ${night.total} undead (${types})${bonus > 1.001 ? `, +${Math.round((bonus - 1) * 100)}% bonus` : ''}`, 'warn');
+  sfx('horn');
+}
+function endNight() {
+  const n = S.wave, b = S.earlyBonus;
+  const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult()), intel: Math.round((3 + n) * b) };
+  gain(rw);
+  S.stats.wavesCleared++;
+  S.meta.bestWave = Math.max(S.meta.bestWave, n);
+  S.wave++;
+  S.phase = 'day'; S.dayLen = Math.min(60, 35 + 5 * n); S.dayTimer = S.dayLen; S.earlyBonus = 1;
+  for (const s of S.survivors) if (s.st === 'shelter') assign(s);
+  toast(`Wave ${n} cleared! +${rw.scrap} Scrap, +${rw.intel} Intel`, 'good');
+  log(`Dawn. Wave ${n} cleared: +${rw.scrap} Scrap, +${rw.intel} Intel`, 'good');
+  if (has('signal') && S.survivors.length < popCap()) {
+    const s = makeSurvivor('idle'); S.survivors.push(s); assign(s);
+    log(`${s.name} heard the radio signal and joined the compound.`, 'good');
+  }
+  sfx('win');
+  save();
+}
+function updWave(dt) {
+  if (S.phase === 'day') {
+    S.dayTimer -= dt;
+    if (S.dayTimer <= 0) startNight(1);
+  } else {
+    if (night.queue.length) {
+      night.timer -= dt;
+      while (night.timer <= 0 && night.queue.length) { spawnZombie(night.queue.shift()); night.timer += night.interval; }
+    } else if (Z.length === 0) endNight();
+  }
+}
+function triggerEarly() {
+  if (S.phase !== 'day') return;
+  const bonus = 1 + 0.75 * clamp(S.dayTimer / S.dayLen, 0, 1);
+  S.stats.early++;
+  startNight(bonus);
+}
+function overrun() {
+  if (S.phase !== 'night') return;
+  Z = []; P = []; night.queue = [];
+  const lost = {};
+  for (const k of ['scrap', 'food', 'ammo']) { lost[k] = Math.floor(S.res[k] * 0.3); S.res[k] -= lost[k]; }
+  S.wall = wallMax() * 0.5; S.hqHp = hqMax() * 0.5;
+  S.phase = 'day'; S.dayLen = 30; S.dayTimer = 30; S.earlyBonus = 1;
+  S.stats.overruns++;
+  for (const s of S.survivors) if (s.st === 'shelter') assign(s);
+  shake = 10;
+  log(`OVERRUN! Lost ${lost.scrap} Scrap, ${lost.food} Food, ${lost.ammo} Ammo. Wave ${S.wave} will return.`, 'warn');
+  showModal('Compound Overrun', `<p>The horde broke through and the survivors scattered into the bunkers.</p>
+    <div class="gain"><span>Scrap lost</span><b class="neg">-${fmt(lost.scrap)}</b></div>
+    <div class="gain"><span>Food lost</span><b class="neg">-${fmt(lost.food)}</b></div>
+    <div class="gain"><span>Ammo lost</span><b class="neg">-${fmt(lost.ammo)}</b></div>
+    <p>Wave ${S.wave} regroups in 30 seconds. Try more Watchtowers, a Barricade, or a Repair crew.</p>`,
+    [{ label: 'Rebuild', cls: 'pri' }]);
+  sfx('alarm');
+  save();
+}
+function dayRegen(dt) {
+  if (S.phase !== 'day') return;
+  const wm = wallMax(), hm = hqMax();
+  S.wall = Math.min(wm, S.wall + dt * (1 + (has('autorepair') ? wm * 0.01 : 0)));
+  S.hqHp = Math.min(hm, S.hqHp + dt * 2);
+}
+
+// ---------------------------------------------------------------- effects
+function sparks(x, y, col, n) {
+  for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(20, 70); FX.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.15, 0.35), max: 0.35, col, sz: rand(1, 2.2) }); }
+}
+function dust(x, y) {
+  for (let i = 0; i < 4; i++) { const a = rand(0, TAU), v = rand(10, 40); FX.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.6), max: 0.6, col: '#a39a86', sz: rand(1.5, 3) }); }
+}
+function addText(x, y, t, col) { TXT.push({ x, y, t, col, life: 1.2 }); if (TXT.length > 40) TXT.shift(); }
+function updFX(dt) {
+  for (const f of FX) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.9; f.vy *= 0.9; }
+  FX = FX.filter(f => f.life > 0);
+  if (FX.length > 700) FX.splice(0, FX.length - 700);
+  for (const t of TXT) { t.life -= dt; t.y -= 18 * dt; }
+  TXT = TXT.filter(t => t.life > 0);
+}
+
+// ---------------------------------------------------------------- main update
+function update(dt) {
+  if (dt <= 0) return;
+  econ = econStep(dt, liveWorkers());
+  updWave(dt);
+  dayRegen(dt);
+  for (const s of S.survivors) updSurvivor(s, dt);
+  for (const z of Z) if (!z.dead) updZombie(z, dt);
+  Z = Z.filter(z => !z.dead);
+  updDefense(dt);
+  for (const p of P) updProjectile(p, dt);
+  P = P.filter(p => !p.done);
+  Z = Z.filter(z => !z.dead);
+  updFX(dt);
+  shake = Math.max(0, shake - dt * 18);
+  breachFlash = Math.max(0, breachFlash - dt * 1.5);
+  const k = 1 - Math.exp(-dt / 3);
+  ammoUseEMA += (ammoUsed / dt - ammoUseEMA) * k; ammoUsed = 0;
+  const target = S.phase === 'night' ? 1 : (S.dayTimer < 8 ? (8 - S.dayTimer) / 8 * 0.6 : 0);
+  nightAmt += (target - nightAmt) * Math.min(1, dt * 1.5);
+  S.stats.playTime += dt;
+}
+
+// ---------------------------------------------------------------- actions
+function emptySlot() {
+  if (sel >= 0 && !S.slots[sel]) return sel;
+  const order = [6, 7, 8, 11, 13, 16, 17, 18, 0, 1, 2, 3, 4, 5, 9, 10, 14, 15, 19, 20, 21, 22, 23, 24];
+  for (const i of order) if (!S.slots[i]) return i;
+  return -1;
+}
+function canDo(act, arg) {
+  switch (act) {
+    case 'build': return emptySlot() >= 0 && afford(buildCost(arg, 0));
+    case 'upgrade': { const b = S.slots[+arg]; return !!b && b.l < maxLevel(b.t) && afford(buildCost(b.t, b.l)); }
+    case 'sell': return !!S.slots[+arg] && +arg !== HQ_SLOT;
+    case 'recruit': return S.survivors.length < popCap() && afford(recruitCost());
+    case 'roleAdd': return roleCount('idle') > 0;
+    case 'roleSub': return roleCount(arg) > 0;
+    case 'research': { const r = RSMAP[arg]; return !has(arg) && r.req.every(has) && S.res.intel >= r.cost; }
+    case 'evac': return beaconsFor() > 0;
+    default: return true;
+  }
+}
+function doAct(act, arg) {
+  if (!canDo(act, arg)) return;
+  switch (act) {
+    case 'build': {
+      const i = emptySlot(), c = buildCost(arg, 0);
+      pay(c); S.slots[i] = { t: arg, l: 1 }; sel = i;
+      if (arg === 'barr') S.wall += 150 * (has('walls') ? 1.4 : 1);
+      log(`Built ${BD[arg].name}.`, 'info'); sfx('build');
+      for (let k = 0; k < 14; k++) { const p = slotC(i); sparks(p.x, p.y, BD[arg].col, 1); }
+      break;
+    }
+    case 'upgrade': {
+      const i = +arg, b = S.slots[i], c = buildCost(b.t, b.l);
+      const oldW = wallMax(), oldH = hqMax();
+      pay(c); b.l++;
+      S.wall += Math.max(0, wallMax() - oldW); S.hqHp += Math.max(0, hqMax() - oldH);
+      log(`${b.t === 'hq' ? 'Command Post' : BD[b.t].name} upgraded to level ${roman(b.l)}.`, 'info'); sfx('build');
+      break;
+    }
+    case 'sell': {
+      const i = +arg, b = S.slots[i];
+      gain(refundOf(b)); S.slots[i] = null; delete T[i];
+      S.wall = Math.min(S.wall, wallMax());
+      log(`Demolished ${BD[b.t].name} (50% refund).`, 'info');
+      break;
+    }
+    case 'recruit': {
+      pay(recruitCost());
+      const s = makeSurvivor('idle'); S.survivors.push(s); assign(s);
+      log(`${s.name} was recruited. Assign them a job!`, 'good'); sfx('build');
+      break;
+    }
+    case 'roleAdd': {
+      const s = S.survivors.find(q => q.role === 'idle');
+      s.role = arg; assign(s);
+      if (arg === 'guard') refreshGuards();
+      break;
+    }
+    case 'roleSub': {
+      const list = S.survivors.filter(q => q.role === arg);
+      const s = list.find(q => q.st === 'rest' || q.st === 'standby' || q.st === 'shelter') || list[list.length - 1];
+      s.role = 'idle'; assign(s);
+      if (arg === 'guard') refreshGuards();
+      break;
+    }
+    case 'research': {
+      const r = RSMAP[arg];
+      S.res.intel -= r.cost; S.research[arg] = true;
+      if (arg === 'walls') S.wall *= 1.4;
+      log(`Research complete: ${r.name}.`, 'good'); sfx('win');
+      break;
+    }
+    case 'evac': confirmEvac(); break;
+    case 'reset': confirmReset(); break;
+    case 'savenow': save(); toast('Game saved', 'good'); break;
+    case 'deselect': sel = -1; break;
+  }
+  refreshPanel(true);
+  uiTick();
+}
+function roman(n) { return ['0', 'I', 'II', 'III', 'IV', 'V'][n] || String(n); }
+function confirmEvac() {
+  const b = beaconsFor();
+  showModal('Evacuate to New Sector?', `<p>The survivors abandon this compound and relocate to <b>Sector ${S.meta.sector + 1}</b>.</p>
+    <div class="gain"><span>Beacons earned</span><b style="color:var(--accent)">+${b}</b></div>
+    <div class="gain"><span>Total Beacons after</span><b>${S.meta.beacons + b} (+${(S.meta.beacons + b) * 10}% production, +${(S.meta.beacons + b) * 5}% damage)</b></div>
+    <p><b>Resets:</b> buildings, resources, research, survivors and waves.<br><b>Keeps:</b> Beacons and lifetime stats.<br>The new sector's horde is 12% tougher.</p>`,
+    [{ label: 'Stay', cls: '' }, { label: 'Evacuate', cls: 'pri', fn: evacuate }]);
+}
+function evacuate() {
+  const b = beaconsFor();
+  const meta = Object.assign({}, S.meta);
+  meta.beacons += b; meta.sector++; meta.evacs++;
+  const sound = S.sound;
+  S = newState(meta); S.sound = sound;
+  resetTransient(); seedSurvivors();
+  log(`Evacuated! Welcome to Sector ${S.meta.sector}. Beacons: ${S.meta.beacons}.`, 'good');
+  save(); refreshPanel(true);
+}
+function confirmReset() {
+  showModal('Reset all progress?', '<p>This erases your save, including Beacons and sector progress. It cannot be undone.</p>',
+    [{ label: 'Cancel', cls: '' }, { label: 'Reset Save', cls: 'red', fn: hardReset }]);
+}
+function hardReset() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
+  S = newState(); resetTransient(); seedSurvivors();
+  logLines = []; log('A new compound. Good luck, commander.', 'info');
+  save(); refreshPanel(true);
+}
+function resetTransient() {
+  Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
+  night = { queue: [], timer: 0, interval: 1, total: 0 };
+  hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
+  econ = computeRates({ scav: 0, farm: 0 });
+}
+function seedSurvivors() {
+  S.survivors = [makeSurvivor('scav', 'Mara'), makeSurvivor('farm', 'Theo'), makeSurvivor('idle', 'Juno')];
+  S.survivors.forEach(assign);
+}
+
+// ---------------------------------------------------------------- persistence
+function save() {
+  try {
+    S.savedAt = Date.now();
+    const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy })) });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+    return true;
+  } catch (e) { return false; }
+}
+function loadSave() {
+  let d = null;
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) d = JSON.parse(raw); } catch (e) { d = null; }
+  if (!d || d.v !== 1 || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
+  const st = newState(d.meta);
+  for (const k of ['nextSid', 'research', 'wave', 'phase', 'dayTimer', 'dayLen', 'wall', 'hqHp', 'goal', 'sound', 'savedAt']) if (d[k] !== undefined) st[k] = d[k];
+  Object.assign(st.res, d.res || {});
+  Object.assign(st.stats, d.stats || {});
+  st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(b.l | 0, 1, 5) } : null);
+  if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
+  st.survivors = (d.survivors || []).map(s => ({ id: s.id, name: String(s.name).slice(0, 20), role: ROLES[s.role] ? s.role : 'idle', energy: clamp(+s.energy || 1, 0, 1) }));
+  for (const k of RES) if (!isFinite(st.res[k])) st.res[k] = 0;
+  return st;
+}
+
+// ---------------------------------------------------------------- audio (synth, muted by default)
+let AC = null, lastSfx = {};
+function sfx(type) {
+  if (!S || !S.sound) return;
+  const now = performance.now();
+  const gap = { shot: 70, shot2: 90, die: 60, thud: 120 }[type] || 0;
+  if (lastSfx[type] && now - lastSfx[type] < gap) return;
+  lastSfx[type] = now;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    const P_ = {
+      shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
+      thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
+      win: ['triangle', 520, 1040, 0.35, 0.08], horn: ['sawtooth', 110, 90, 1.0, 0.07], alarm: ['square', 660, 330, 0.5, 0.06],
+    }[type];
+    if (!P_) return;
+    o.type = P_[0]; o.frequency.setValueAtTime(P_[1], t); o.frequency.exponentialRampToValueAtTime(P_[2], t + P_[3]);
+    g.gain.setValueAtTime(P_[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + P_[3]);
+    o.start(t); o.stop(t + P_[3] + 0.02);
+  } catch (e) { /* audio unavailable */ }
+}
+
+// ---------------------------------------------------------------- rendering
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let DPR = 1, ground = null;
+function setupCanvas() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * DPR; cv.height = H * DPR;
+  ground = document.createElement('canvas');
+  ground.width = W * DPR; ground.height = H * DPR;
+  const g = ground.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = '#262d22'; g.fillRect(0, 0, W, H);
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 70; i++) {          // dirt patches
+    g.fillStyle = rnd() < 0.5 ? 'rgba(60,52,38,0.35)' : 'rgba(40,52,32,0.4)';
+    g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 20 + rnd() * 60, 10 + rnd() * 30, rnd() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 2600; i++) {        // speckle noise
+    g.fillStyle = `rgba(${rnd() < 0.5 ? '200,210,170' : '10,12,8'},${0.05 + rnd() * 0.08})`;
+    g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
+  }
+  g.strokeStyle = 'rgba(70,64,50,0.55)'; g.lineWidth = 18; g.lineCap = 'round';   // dirt roads from gates
+  for (const gt of GATES) { g.beginPath(); g.moveTo(gt.x, gt.y); g.lineTo(gt.x + gt.nx * 600, gt.y + gt.ny * 600); g.stroke(); }
+  for (let i = 0; i < 40; i++) {          // rocks & dead shrubs outside the wall
+    const x = rnd() * W, y = rnd() * H;
+    if (x > WALL.x0 - 30 && x < WALL.x1 + 30 && y > WALL.y0 - 30 && y < WALL.y1 + 30) continue;
+    if (rnd() < 0.5) { g.fillStyle = '#3d4038'; g.beginPath(); g.ellipse(x, y, 4 + rnd() * 7, 3 + rnd() * 5, rnd() * 3, 0, TAU); g.fill(); }
+    else {
+      g.strokeStyle = '#3e3626'; g.lineWidth = 1.5;
+      for (let k = 0; k < 5; k++) { const a = rnd() * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.stroke(); }
+    }
+  }
+  for (let i = 0; i < 6; i++) {           // wrecked car husks
+    const x = rnd() * W, y = rnd() * H;
+    if (x > WALL.x0 - 50 && x < WALL.x1 + 50 && y > WALL.y0 - 50 && y < WALL.y1 + 50) continue;
+    g.save(); g.translate(x, y); g.rotate(rnd() * TAU);
+    g.fillStyle = '#4a3b33'; g.fillRect(-14, -7, 28, 14); g.fillStyle = '#2a2420'; g.fillRect(-6, -6, 12, 12);
+    g.restore();
+  }
+  // compound floor
+  g.fillStyle = '#30343a'; g.fillRect(WALL.x0, WALL.y0, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(255,255,255,${0.015 + rnd() * 0.03})`;
+    g.fillRect(WALL.x0 + rnd() * (WALL.x1 - WALL.x0), WALL.y0 + rnd() * (WALL.y1 - WALL.y0), 2, 2);
+  }
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  ctx.drawImage(ground, 0, 0, W, H);
+  drawSlots();
+  drawDecals();
+  drawWall();
+  drawBuildings();
+  drawNight();
+  drawZombies();
+  drawSurvivors();
+  drawProjectiles();
+  drawFX();
+  drawSelection();
+  drawTexts();
+  ctx.restore();
+  if (breachFlash > 0.01 || (S.wall <= 0 && S.phase === 'night')) {
+    const a = 0.25 * Math.max(breachFlash, 0.4 + 0.3 * Math.sin(performance.now() / 180));
+    const gr = ctx.createRadialGradient(CX, CY, 220, CX, CY, 560);
+    gr.addColorStop(0, 'rgba(255,0,0,0)'); gr.addColorStop(1, `rgba(255,30,30,${a})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawSlots() {
+  for (let i = 0; i < 25; i++) {
+    const c = slotC(i);
+    rr(c.x - 27, c.y - 27, 54, 54, 7);
+    if (!S.slots[i]) {
+      ctx.fillStyle = i === hover ? 'rgba(242,193,78,0.10)' : 'rgba(255,255,255,0.025)'; ctx.fill();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = i === hover ? 'rgba(242,193,78,0.6)' : 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+      if (i === hover) { ctx.fillStyle = 'rgba(242,193,78,0.8)'; ctx.font = '600 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', c.x, c.y); }
+    }
+  }
+}
+function drawDecals() { for (const f of FX) if (f.decal) { ctx.globalAlpha = Math.min(1, f.life / 2); ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.sz, f.sz * 0.7, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+function drawWall() {
+  const wm = wallMax(), ratio = clamp(S.wall / wm, 0, 1);
+  const r = Math.round(140 + (1 - ratio) * 90), gch = Math.round(150 * ratio + 50), b = Math.round(160 * ratio + 50);
+  const col = `rgb(${r},${gch},${b})`;
+  ctx.lineWidth = 8; ctx.strokeStyle = '#15171a';
+  ctx.strokeRect(WALL.x0, WALL.y0 + 2, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
+  if (S.wall <= 0) ctx.setLineDash([14, 12]);
+  ctx.strokeStyle = col; ctx.strokeRect(WALL.x0, WALL.y0, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#55606c';             // wall posts
+  for (let t = 0; t < 1; t += 1 / 24) { const p = perimPoint(t, 0); ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  const brl = lv('barr');                 // barricade spikes outside wall
+  if (brl > 0) {
+    ctx.strokeStyle = '#7a6040'; ctx.lineWidth = 2;
+    const n = 30 + brl * 6;
+    for (let k = 0; k < n; k++) {
+      const p = perimPoint(k / n, -9);
+      ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 4); ctx.lineTo(p.x + 4, p.y + 4); ctx.moveTo(p.x + 4, p.y - 4); ctx.lineTo(p.x - 4, p.y + 4); ctx.stroke();
+    }
+  }
+  for (const g of GATES) {               // gates
+    const hz = g.ny !== 0;
+    ctx.fillStyle = '#6b5232';
+    ctx.fillRect(g.x - (hz ? 14 : 5), g.y - (hz ? 5 : 14), hz ? 28 : 10, hz ? 10 : 28);
+    ctx.strokeStyle = '#3a2b18'; ctx.lineWidth = 1;
+    ctx.strokeRect(g.x - (hz ? 14 : 5), g.y - (hz ? 5 : 14), hz ? 28 : 10, hz ? 10 : 28);
+  }
+  if (ratio < 0.5) {                     // cracks
+    ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 1.2;
+    const n = Math.floor((1 - ratio) * 16);
+    for (let k = 0; k < n; k++) { const p = perimPoint(k * 0.0617 + 0.03, 0); ctx.beginPath(); ctx.moveTo(p.x - 3, p.y - 2); ctx.lineTo(p.x + 1, p.y + 1); ctx.lineTo(p.x + 3, p.y - 3); ctx.stroke(); }
+  }
+}
+function drawBuildings() {
+  const t = performance.now() / 1000;
+  for (let i = 0; i < 25; i++) {
+    const b = S.slots[i]; if (!b) continue;
+    const c = slotC(i);
+    if (b.t === 'hq') { drawHQ(c.x, c.y, b.l, t); continue; }
+    const col = BD[b.t].col;
+    rr(c.x - 25, c.y - 25, 50, 50, 7);
+    ctx.fillStyle = '#20252c'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.globalAlpha = 0.65; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(c.x, c.y);
+    const unpowered = BD[b.t].pw > 0 && econ && econ.pe < 0.99;
+    drawIcon(b.t, col, t, i, unpowered);
+    ctx.restore();
+    for (let k = 0; k < b.l; k++) { ctx.fillStyle = 'rgba(242,193,78,0.95)'; ctx.fillRect(c.x - 20 + k * 6, c.y + 19, 4, 3); }
+    if (unpowered && Math.sin(t * 6) > 0) { ctx.fillStyle = '#47c6e6'; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ϟ!', c.x + 17, c.y - 17); }
+  }
+}
+function drawIcon(type, col, t, i, unpowered) {
+  ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  switch (type) {
+    case 'scav':
+      ctx.fillStyle = '#7a5530'; ctx.fillRect(-12, -4, 18, 16);
+      ctx.strokeStyle = '#3d2a17'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(6, 12); ctx.moveTo(6, -4); ctx.lineTo(-12, 12); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(10, 14); ctx.lineTo(10, -14); ctx.lineTo(-6, -14); ctx.lineTo(-6, -8); ctx.stroke();
+      break;
+    case 'farm':
+      ctx.fillStyle = '#3a2c1e'; ctx.fillRect(-16, -14, 32, 28);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) {
+        const s = 2.5 + Math.sin(t * 2 + r + k) * 0.6 * (unpowered ? 0 : 1);
+        ctx.fillStyle = unpowered ? '#4c7a4f' : col; ctx.beginPath(); ctx.arc(-11 + k * 7.3, -8 + r * 8, s, 0, TAU); ctx.fill();
+      }
+      break;
+    case 'gen':
+      ctx.fillStyle = '#2b3a42'; ctx.fillRect(-14, -12, 28, 24);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);
+      ctx.beginPath(); ctx.moveTo(3, -11); ctx.lineTo(-6, 2); ctx.lineTo(0, 2); ctx.lineTo(-3, 11); ctx.lineTo(7, -3); ctx.lineTo(1, -3); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      break;
+    case 'shop': {
+      const a = unpowered ? 0 : t * 1.5;
+      ctx.save(); ctx.rotate(a); ctx.fillStyle = col;
+      for (let k = 0; k < 8; k++) { ctx.rotate(TAU / 8); ctx.fillRect(-2.5, -14, 5, 6); }
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#20252c'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'tower': {
+      const st = T[i] || { ang: -Math.PI / 2, flash: 0 };
+      ctx.fillStyle = '#4b535d'; ctx.fillRect(-15, -15, 30, 30);
+      ctx.strokeStyle = '#2c3138'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-15, -15); ctx.lineTo(15, 15); ctx.moveTo(15, -15); ctx.lineTo(-15, 15); ctx.stroke();
+      ctx.fillStyle = '#8a95a3'; ctx.beginPath(); ctx.arc(0, -6, 9, 0, TAU); ctx.fill();
+      ctx.save(); ctx.translate(0, -6); ctx.rotate(st.ang);
+      ctx.fillStyle = '#d6dde5'; ctx.fillRect(0, -2.5, 16, 5);
+      if (st.flash > 0) { ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(18, 0, 4, 0, TAU); ctx.fill(); }
+      ctx.restore();
+      break;
+    }
+    case 'barr':
+      ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(14, 12); ctx.moveTo(14, -12); ctx.lineTo(-14, 12); ctx.stroke();
+      ctx.strokeStyle = '#b8c0c8'; ctx.lineWidth = 1.5;
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * 6, -3); ctx.lineTo(k * 6, -9); ctx.stroke(); }
+      break;
+    case 'shelter':
+      ctx.fillStyle = '#5b4573'; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(16, 12); ctx.lineTo(-16, 12); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#1a1420'; ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(5, 12); ctx.lineTo(-5, 12); ctx.closePath(); ctx.fill();
+      break;
+    case 'store':
+      ctx.fillStyle = '#5c6b7b'; ctx.fillRect(-15, 0, 14, 12); ctx.fillRect(1, 0, 14, 12); ctx.fillStyle = '#7d8fa3'; ctx.fillRect(-7, -12, 14, 12);
+      ctx.strokeStyle = '#2b333c'; ctx.lineWidth = 1; ctx.strokeRect(-15, 0, 14, 12); ctx.strokeRect(1, 0, 14, 12); ctx.strokeRect(-7, -12, 14, 12);
+      break;
+    case 'radio': {
+      ctx.strokeStyle = '#b5bdc7'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-9, 14); ctx.lineTo(0, -14); ctx.lineTo(9, 14); ctx.moveTo(-6, 5); ctx.lineTo(6, 5); ctx.moveTo(-3, -4); ctx.lineTo(3, -4); ctx.stroke();
+      if (!unpowered) {
+        const ph = (t * 0.8) % 1;
+        ctx.strokeStyle = col; ctx.globalAlpha = 1 - ph; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, -14, 4 + ph * 14, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(0, -14, 2, 0, TAU); ctx.fill();
+      break;
+    }
+  }
+}
+function drawHQ(x, y, l, t) {
+  rr(x - 27, y - 27, 54, 54, 8);
+  ctx.fillStyle = '#3b4250'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
+  ctx.fillStyle = '#2a2f38'; ctx.fillRect(x - 18, y - 18, 36, 36);
+  ctx.strokeStyle = '#59606e'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 18, y - 18); ctx.lineTo(x + 18, y + 18); ctx.moveTo(x + 18, y - 18); ctx.lineTo(x - 18, y + 18); ctx.stroke();
+  ctx.strokeStyle = '#9aa3ad'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 20, y - 20); ctx.lineTo(x + 20, y - 34); ctx.stroke();
+  ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x + 20, y - 34); ctx.lineTo(x + 31 + Math.sin(t * 4) * 1.5, y - 30); ctx.lineTo(x + 20, y - 26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#a8b2bf'; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(hqGun.ang);
+  ctx.fillStyle = '#e8edf2'; ctx.fillRect(0, -3, 18, 6);
+  if (hqGun.flash > 0) { ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(20, 0, 5, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  for (let k = 0; k < l; k++) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(x - 20 + k * 6, y + 21, 4, 3); }
+  const hm = hqMax();
+  if (S.hqHp < hm - 1) {
+    const r = clamp(S.hqHp / hm, 0, 1);
+    ctx.fillStyle = '#111'; ctx.fillRect(x - 24, y - 33, 48, 4);
+    ctx.fillStyle = r > 0.5 ? '#5fc46a' : r > 0.25 ? '#f2c14e' : '#ff5d5d'; ctx.fillRect(x - 24, y - 33, 48 * r, 4);
+  }
+}
+function drawZombies() {
+  for (const z of Z) {
+    const d = ZT[z.type];
+    const wx = Math.sin(z.wob) * (z.type === 'runner' ? 0.6 : 1.4);
+    const ang = Math.atan2(CY - z.y, CX - z.x);
+    ctx.save(); ctx.translate(z.x + wx, z.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(1, z.r * 0.7, z.r, z.r * 0.45, 0, 0, TAU); ctx.fill();
+    if (z.type === 'runner') {
+      ctx.strokeStyle = 'rgba(203,220,140,0.35)'; ctx.lineWidth = 1.2;
+      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(-Math.cos(ang) * 6 + k * 2, -Math.sin(ang) * 6 + k * 2); ctx.lineTo(-Math.cos(ang) * 14 + k * 2, -Math.sin(ang) * 14 + k * 2); ctx.stroke(); }
+    }
+    ctx.fillStyle = z.hit > 0 ? '#ffffff' : d.col;
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.5;
+    if (z.type === 'brute') {
+      ctx.rotate(ang); rr(-z.r, -z.r, z.r * 2, z.r * 2, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6a6f78'; ctx.fillRect(-z.r + 3, -z.r + 2, 5, z.r * 2 - 4);
+      ctx.fillStyle = '#ffdd55'; ctx.fillRect(z.r - 5, -4, 2, 2); ctx.fillRect(z.r - 5, 2, 2, 2);
+    } else if (z.type === 'bloater') {
+      const pr = z.r + Math.sin(z.wob * 1.5) * 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, pr, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(230,200,255,0.55)';
+      ctx.beginPath(); ctx.arc(-3, -3, 3, 0, TAU); ctx.arc(4, 2, 2, 0, TAU); ctx.arc(-1, 5, 1.6, 0, TAU); ctx.fill();
+    } else {
+      ctx.beginPath();
+      if (z.type === 'runner') ctx.ellipse(0, 0, z.r, z.r * 0.8, ang, 0, TAU); else ctx.arc(0, 0, z.r, 0, TAU);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1b1b10';
+      const ex = Math.cos(ang) * z.r * 0.45, ey = Math.sin(ang) * z.r * 0.45, px = -Math.sin(ang) * 2.2, py = Math.cos(ang) * 2.2;
+      ctx.fillRect(ex + px - 1, ey + py - 1, 2, 2); ctx.fillRect(ex - px - 1, ey - py - 1, 2, 2);
+      ctx.strokeStyle = d.col; ctx.lineWidth = 2;             // reaching arms
+      ctx.beginPath(); ctx.moveTo(px * 1.6, py * 1.6); ctx.lineTo(px * 1.6 + Math.cos(ang) * (z.r + 3), py * 1.6 + Math.sin(ang) * (z.r + 3));
+      ctx.moveTo(-px * 1.6, -py * 1.6); ctx.lineTo(-px * 1.6 + Math.cos(ang) * (z.r + 3), -py * 1.6 + Math.sin(ang) * (z.r + 3)); ctx.stroke();
+    }
+    ctx.restore();
+    if (z.hp < z.max) {
+      const w = z.r * 2 + 6, r = clamp(z.hp / z.max, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(z.x - w / 2, z.y - z.r - 7, w, 3);
+      ctx.fillStyle = r > 0.5 ? '#9be36b' : r > 0.25 ? '#f2c14e' : '#ff5d5d'; ctx.fillRect(z.x - w / 2, z.y - z.r - 7, w * r, 3);
+    }
+  }
+}
+function drawSurvivors() {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (const s of S.survivors) {
+    const col = ROLES[s.role].c;
+    const resting = s.st === 'rest' || s.st === 'shelter';
+    let bob = 0;
+    if (s.st === 'farm') bob = Math.abs(Math.sin(s.anim * 5)) * -2;
+    else if (s.path.length) bob = Math.abs(Math.sin(s.anim * 10)) * -1.2;
+    const x = s.x, y = s.y + bob;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, s.y + 5, 5, 2.2, 0, 0, TAU); ctx.fill();
+    if (s.st === 'scavSearch') {
+      const ph = (s.anim * 1.2) % 1;
+      ctx.strokeStyle = `rgba(240,149,74,${1 - ph})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6 + ph * 14, 0, TAU); ctx.stroke();
+    }
+    if (s.st === 'guard' && s.flash > 0) {
+      ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.ang) * 11, y + Math.sin(s.ang) * 11); ctx.stroke();
+    }
+    ctx.globalAlpha = resting ? 0.6 : 1;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#0d0f12'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#f1d3b3'; ctx.beginPath(); ctx.arc(x, y - 1, 2.2, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    if (s.st === 'scavBack') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x + 3, y - 2, 6, 6); ctx.strokeStyle = '#3d2a17'; ctx.lineWidth = 1; ctx.strokeRect(x + 3, y - 2, 6, 6); }
+    const tag = STATE_INFO[s.st] ? STATE_INFO[s.st][0] : '';
+    ctx.font = '700 8px system-ui';
+    const tw = ctx.measureText(tag).width + 6;
+    ctx.fillStyle = 'rgba(10,12,15,0.78)'; ctx.fillRect(x - tw / 2, y - 18, tw, 10);
+    ctx.fillStyle = tag === 'Zz' ? '#c9b6ff' : col; ctx.fillText(tag, x, y - 10);
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 6, y + 8, 12, 2);
+    ctx.fillStyle = s.energy > 0.35 ? '#7fd4ff' : '#ff9b5d'; ctx.fillRect(x - 6, y + 8, 12 * clamp(s.energy, 0, 1), 2);
+  }
+}
+function drawProjectiles() {
+  ctx.lineCap = 'round';
+  for (const p of P) {
+    ctx.strokeStyle = p.col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.px - (p.x - p.px) * 1.5, p.py - (p.y - p.py) * 1.5); ctx.lineTo(p.x, p.y); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+function drawFX() {
+  for (const f of FX) {
+    if (f.decal) continue;
+    ctx.globalAlpha = clamp(f.life / f.max, 0, 1);
+    ctx.fillStyle = f.col; ctx.fillRect(f.x - f.sz / 2, f.y - f.sz / 2, f.sz, f.sz);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawNight() {
+  if (nightAmt < 0.01) return;
+  ctx.fillStyle = `rgba(6,10,28,${0.55 * nightAmt})`; ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.globalCompositeOperation = 'lighter';
+  const light = (x, y, r, a) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,190,110,${a})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  };
+  light(CX, CY, 150, 0.16 * nightAmt);
+  for (let i = 0; i < 25; i++) { const b = S.slots[i]; if (b && b.t === 'tower') { const c = slotC(i); light(c.x, c.y, 85, 0.13 * nightAmt); } }
+  for (const g of GATES) light(g.x, g.y, 40, 0.08 * nightAmt);
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawSelection() {
+  if (sel < 0) return;
+  const c = slotC(sel), b = S.slots[sel];
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; rr(c.x - 29, c.y - 29, 58, 58, 8); ctx.stroke();
+  let range = 0;
+  if (b && b.t === 'tower') range = towerRange(b.l);
+  if (b && b.t === 'hq') range = hqRange();
+  if (range) {
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(242,193,78,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(c.x, c.y, range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(242,193,78,0.04)'; ctx.fill();
+  }
+}
+function drawTexts() {
+  ctx.textAlign = 'center'; ctx.font = '700 11px system-ui';
+  for (const t of TXT) {
+    ctx.globalAlpha = clamp(t.life, 0, 1);
+    ctx.fillStyle = '#000'; ctx.fillText(t.t, t.x + 1, t.y + 1);
+    ctx.fillStyle = t.col; ctx.fillText(t.t, t.x, t.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- UI
+let tab = 'build', lastPanel = '', lastLog = '';
+const chipEls = {};
+function buildResbar() {
+  const bar = $('#resbar');
+  bar.innerHTML = RES.map(k => `<div class="chip" id="chip-${k}" style="--c:${RI[k].c}" title="${RI[k].name}">
+      <div class="top"><span class="ico">${RI[k].ico}</span><span class="nm">${RI[k].name}</span><span class="val">0</span></div>
+      <div class="bot"><span class="cap">/ 0</span><span class="rate zero">+0/s</span></div></div>`).join('');
+  for (const k of RES) {
+    const el = $('#chip-' + k);
+    chipEls[k] = { el, val: el.querySelector('.val'), cap: el.querySelector('.cap'), rate: el.querySelector('.rate') };
+  }
+}
+function displayRates() {
+  const r = econ;
+  const c = caps();
+  const ammoEff = S.res.ammo >= c.ammo - 0.01 ? 0 : (S.res.scrap <= 0.01 ? Math.min(r.ammoRate, r.scrapProd) : r.ammoRate);
+  return {
+    scrap: (S.res.scrap >= c.scrap - 0.01 ? 0 : r.scrapProd) - ammoEff,
+    food: r.food, ammo: ammoEff - ammoUseEMA, power: r.power, intel: r.intel,
+  };
+}
+function uiTick() {
+  const c = caps(), dr = displayRates();
+  for (const k of RES) {
+    const e = chipEls[k], v = S.res[k];
+    e.val.textContent = fmt(v);
+    e.cap.textContent = '/ ' + fmt(c[k]) + (v >= c[k] * 0.999 ? ' FULL' : '');
+    const rv = dr[k];
+    e.rate.textContent = fmtR(rv);
+    e.rate.className = 'rate ' + (rv > 0.005 ? 'pos' : rv < -0.005 ? 'neg' : 'zero');
+    e.el.classList.toggle('full', v >= c[k] * 0.9);
+  }
+  let title = '';
+  if (econ.pe < 0.99) title += `Brownout: power at ${Math.round(econ.pe * 100)}%. `;
+  if (econ.starving) title += 'Starving: work speed halved.';
+  chipEls.power.el.style.borderColor = econ.pe < 0.99 ? 'var(--danger)' : '';
+  chipEls.food.el.style.borderColor = econ.starving ? 'var(--danger)' : '';
+  chipEls.power.el.title = econ.pe < 0.99 ? title : 'Power';
+  // wave bar
+  const ph = $('#phase'), wt = $('#wtext'), wp = $('#wprog'), be = $('#btnEarly');
+  if (S.phase === 'day') {
+    ph.className = 'day'; ph.textContent = '☀ DAY ' + S.wave;
+    const preview = waveList(S.wave), counts = {};
+    preview.forEach(t => counts[t] = (counts[t] || 0) + 1);
+    const desc = Object.keys(counts).map(t => `${counts[t]} ${ZT[t].name}${counts[t] > 1 ? 's' : ''}`).join(', ');
+    wt.innerHTML = `Horde arrives in <b>${fmtTime(S.dayTimer)}</b> <span style="opacity:.75">(${desc})</span>`;
+    wp.style.width = (100 * (1 - S.dayTimer / S.dayLen)).toFixed(1) + '%';
+    wp.style.background = 'var(--accent)';
+    const bonus = Math.round(75 * clamp(S.dayTimer / S.dayLen, 0, 1));
+    be.disabled = false; be.textContent = `Trigger Horde Early (+${bonus}%)`;
+  } else {
+    ph.className = 'night'; ph.textContent = '☾ NIGHT ' + S.wave;
+    const left = Z.length + night.queue.length;
+    wt.innerHTML = `<b>${left}</b> zombies remaining${S.earlyBonus > 1.001 ? ` <span style="color:var(--accent)">(+${Math.round((S.earlyBonus - 1) * 100)}% reward)</span>` : ''}${S.wall <= 0 ? ' <b style="color:var(--danger)">WALL BREACHED</b>' : ''}`;
+    wp.style.width = (100 * (1 - left / Math.max(1, night.total))).toFixed(1) + '%';
+    wp.style.background = '#8fa8ff';
+    be.disabled = true; be.textContent = 'Horde in progress';
+  }
+  const wr = clamp(S.wall / wallMax(), 0, 1), hr = clamp(S.hqHp / hqMax(), 0, 1);
+  $('#wallbar').style.width = (wr * 100).toFixed(1) + '%';
+  $('#wallbar').style.background = wr > 0.5 ? '#9aa6b4' : wr > 0.2 ? '#f2c14e' : '#ff5d5d';
+  $('#hqbar').style.width = (hr * 100).toFixed(1) + '%';
+  $('#hqbar').style.background = hr > 0.5 ? '#5fc46a' : hr > 0.25 ? '#f2c14e' : '#ff5d5d';
+  // goals
+  checkGoals();
+  // dynamic panel bits
+  refreshPanel(false);
+  for (const el of document.querySelectorAll('#panel [data-act]')) el.disabled = !canDo(el.dataset.act, el.dataset.arg);
+  for (const el of document.querySelectorAll('#panel .cost')) el.classList.toggle('lack', S.res[el.dataset.r] + 1e-6 < +el.dataset.a);
+  const ro = $('#roster'); if (ro) ro.innerHTML = rosterHTML();
+  const stt = $('#statsbox'); if (stt) stt.innerHTML = statsHTML();
+  const rdot = document.querySelector('[data-tab="research"]');
+  const canR = RS.some(r => canDo('research', r.id));
+  const rh = 'Research' + (canR ? '<span class="dot"></span>' : '');
+  if (rdot.innerHTML !== rh) rdot.innerHTML = rh;
+  const logH = logLines.map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
+  if (logH !== lastLog) { $('#log').innerHTML = logH; lastLog = logH; }
+  $('#btnSound').textContent = 'Sound: ' + (S.sound ? 'On' : 'Off');
+}
+function checkGoals() {
+  const g = GOALS[S.goal];
+  const el = $('#goal');
+  if (!g) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  if (g.done()) {
+    gain(g.reward);
+    const rw = Object.keys(g.reward).map(k => `+${g.reward[k]} ${RI[k].name}`).join(', ');
+    toast(`Goal complete: ${rw}`, 'good'); log(`Goal complete: ${g.text} (${rw})`, 'good');
+    S.goal++;
+    return checkGoals();
+  }
+  const rw = Object.keys(g.reward).map(k => `<span style="color:${RI[k].c}">+${g.reward[k]} ${RI[k].name}</span>`).join(', ');
+  const h = `<b>GOAL ${S.goal + 1}/${GOALS.length}:</b> ${esc(g.text)} <span class="sub">(reward ${rw})</span>`;
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+}
+function refreshPanel(force) {
+  const h = panelHTML();
+  if (force || h !== lastPanel) { $('#panel').innerHTML = h; lastPanel = h; }
+}
+function panelHTML() {
+  if (tab === 'build') return buildHTML();
+  if (tab === 'surv') return survHTML();
+  if (tab === 'research') return researchHTML();
+  return sectorHTML();
+}
+function buildHTML() {
+  let h = '';
+  if (sel >= 0 && S.slots[sel]) {
+    const b = S.slots[sel], isHQ = b.t === 'hq';
+    const name = isHQ ? 'Command Post (HQ)' : BD[b.t].name;
+    const ml = maxLevel(b.t);
+    const cur = isHQ ? hqInfo(b.l) : BD[b.t].info(b.l);
+    const nxt = b.l < 5 ? (isHQ ? hqInfo(b.l + 1) : BD[b.t].info(b.l + 1)) : null;
+    const pw = !isHQ && BD[b.t].pw ? `<div class="sub">Uses ${f1(BD[b.t].pw * b.l)} Power/s</div>` : '';
+    h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">${name}<span class="lvl">LV ${roman(b.l)}</span></div>
+      <div class="sub">${cur}</div>${pw}</div><button class="btn sm" data-act="deselect">✕</button></div>`;
+    if (nxt) {
+      h += `<div class="sub" style="margin-top:6px">Next: <span style="color:var(--text)">${nxt}</span></div>`;
+      if (b.l >= ml) h += `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(b.l)} to upgrade further.</div>`;
+      h += `<div class="row" style="margin-top:6px"><div class="grow costs">${costStr(buildCost(b.t, b.l))}</div>
+        <button class="btn pri sm" data-act="upgrade" data-arg="${sel}">Upgrade to ${roman(b.l + 1)}</button></div>`;
+    } else h += `<div class="sub" style="margin-top:6px;color:var(--accent)">Maximum level reached.</div>`;
+    if (!isHQ) h += `<div class="row" style="margin-top:6px"><div class="grow sub">Refund: ${Object.entries(refundOf(b)).map(([k, v]) => `${fmt(v)} ${RI[k].name}`).join(', ')}</div><button class="btn red sm" data-act="sell" data-arg="${sel}">Demolish</button></div>`;
+    h += `</div>`;
+  } else if (sel >= 0) {
+    h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">Empty slot selected</div><div class="sub">Pick a structure below to build it here.</div></div><button class="btn sm" data-act="deselect">✕</button></div></div>`;
+  } else {
+    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot.</div>`;
+  }
+  h += `<h3>Structures</h3>`;
+  for (const t of BUILD_ORDER) {
+    const d = BD[t], n = S.slots.filter(b => b && b.t === t).length;
+    h += `<div class="card"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
+      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''}</div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
+      <div class="costs">${costStr(buildCost(t, 0))}</div></div>
+      <button class="btn sm" data-act="build" data-arg="${t}">Build</button></div></div>`;
+  }
+  return h;
+}
+function hqInfo(l) {
+  return `+${l} Scrap/s, +${f1(0.5 * l)} Power/s, gun ${f1(6 * Math.pow(1.5, l - 1) * dmgMult())} dmg, ${300 * l} HP, buildings up to LV ${roman(Math.min(5, l + 1))}`;
+}
+function survHTML() {
+  const cap = popCap(), n = S.survivors.length;
+  let h = `<div class="card"><div class="row"><div class="grow"><div class="nm2">Population ${n} / ${cap}</div>
+    <div class="sub">${n >= cap ? 'Build a Shelter or upgrade the HQ for more room.' : 'Recruit survivors with Food. The cost rises with each recruit.'}</div>
+    <div class="costs">${costStr(recruitCost())}</div></div><button class="btn pri sm" data-act="recruit">Recruit</button></div></div>`;
+  h += `<h3>Job assignments</h3><div class="card">`;
+  h += `<div class="roleRow"><span class="pip" style="background:${ROLES.idle.c}"></span><div class="grow"><div class="nm2">Idle</div><div class="sub">${ROLES.idle.desc}</div></div><div class="cnt">${roleCount('idle')}</div></div>`;
+  for (const r of ROLE_ORDER) {
+    h += `<div class="roleRow"><span class="pip" style="background:${ROLES[r].c}"></span><div class="grow"><div class="nm2">${ROLES[r].name}</div><div class="sub">${ROLES[r].desc}</div></div>
+      <button class="btn sm" data-act="roleSub" data-arg="${r}">−</button><div class="cnt">${roleCount(r)}</div><button class="btn sm" data-act="roleAdd" data-arg="${r}">+</button></div>`;
+  }
+  h += `</div><h3>Roster</h3><div class="card roster" id="roster"></div>
+    <div class="sub">Survivors tire as they work and walk to a Shelter (or the HQ) to rest when their energy drops below 15%. Scavengers retreat inside the walls at night.</div>`;
+  return h;
+}
+function rosterHTML() {
+  return S.survivors.map(s => {
+    const si = STATE_INFO[s.st] || ['', s.st];
+    const e = clamp(s.energy, 0, 1);
+    return `<div class="r"><span><span class="pip" style="background:${ROLES[s.role].c}"></span>${esc(s.name)}</span><span class="sub">${ROLES[s.role].name}</span><span>${si[1]}</span>
+      <div class="ebar"><i style="width:${(e * 100).toFixed(0)}%;background:${e > 0.35 ? '#7fd4ff' : '#ff9b5d'}"></i></div></div>`;
+  }).join('');
+}
+function researchHTML() {
+  let h = `<div class="sub" style="margin-bottom:8px">Intel comes from Radio Towers and cleared waves. Research lasts until you evacuate.</div>`;
+  for (const tier of [1, 2, 3]) {
+    h += `<div class="tier"><h3>Tier ${roman(tier)}</h3>`;
+    for (const r of RS.filter(q => q.tier === tier)) {
+      const done = has(r.id), unlocked = r.req.every(has);
+      const req = r.req.length ? `Requires ${r.req.map(q => RSMAP[q].name).join(' + ')}` : '';
+      h += `<div class="card"><div class="rnode ${done ? 'done' : unlocked ? '' : 'locked'}"><div class="grow"><div class="nm2">${r.name}</div><div class="sub">${r.desc}</div>
+        ${!done && req ? `<div class="sub" style="color:${unlocked ? 'var(--ok)' : 'var(--danger)'}">${req}</div>` : ''}</div>
+        ${done ? '<span class="tag done">DONE</span>' : `<div style="text-align:right">${costStr({ intel: r.cost })}<br><button class="btn sm" style="margin-top:4px" data-act="research" data-arg="${r.id}">Research</button></div>`}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  return h;
+}
+function sectorHTML() {
+  const b = beaconsFor(), cleared = S.wave - 1;
+  let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}</div>
+    <div class="kv" style="margin-top:6px"><span>Beacons</span><span style="color:var(--accent)">${S.meta.beacons}</span>
+    <span>Production bonus</span><span>+${S.meta.beacons * 10}%</span><span>Damage bonus</span><span>+${S.meta.beacons * 5}%</span>
+    <span>Horde toughness</span><span>+${(S.meta.sector - 1) * 12}%</span><span>Evacuations</span><span>${S.meta.evacs}</span></div></div>`;
+  h += `<h3>Evacuate to New Sector</h3><div class="card"><div class="sub">Relocate to a fresh sector. You lose buildings, resources, research and survivors, but earn <b>Beacons</b>: each gives a permanent +10% production and +5% damage. Unlocks after clearing wave 10.</div>
+    <div class="row" style="margin-top:8px"><div class="grow">${cleared >= 10 ? `Evacuating now earns <b style="color:var(--accent)">${b} Beacon${b === 1 ? '' : 's'}</b>` : `<span class="sub">Waves cleared: ${cleared} / 10</span>`}</div>
+    <button class="btn pri sm" data-act="evac">Evacuate</button></div></div>`;
+  h += `<h3>Statistics</h3><div class="card" id="statsbox"></div>`;
+  h += `<h3>Settings</h3><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">
+    <button class="btn sm" data-act="savenow">Save now</button>
+    <button class="btn red sm" data-act="reset">Reset Save</button></div>
+    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds. Offline progress runs for up to 8 hours at ${has('offline') ? 80 : 50}% efficiency, and waves pause while you're away.</div></div>`;
+  return h;
+}
+function statsHTML() {
+  return `<div class="kv"><span>Current wave</span><span>${S.wave}</span><span>Waves cleared</span><span>${S.stats.wavesCleared}</span>
+    <span>Best wave (all sectors)</span><span>${S.meta.bestWave}</span><span>Zombies destroyed</span><span>${fmt(S.stats.kills)}</span>
+    <span>Early hordes triggered</span><span>${S.stats.early}</span><span>Overruns</span><span>${S.stats.overruns}</span>
+    <span>Time played (this sector)</span><span>${fmtTime(S.stats.playTime)}</span></div>`;
+}
+function log(msg, cls) { logLines.unshift({ msg, cls: cls || 'info' }); if (logLines.length > 8) logLines.length = 8; }
+function toast(msg, cls) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (cls || ''); el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+  const all = $('#toasts').children; if (all.length > 4) all[0].remove();
+}
+let modalBtns = [];
+function showModal(title, body, btns) {
+  $('#mtitle').textContent = title; $('#mbody').innerHTML = body;
+  modalBtns = btns;
+  $('#mbtns').innerHTML = btns.map((b, i) => `<button class="btn ${b.cls || ''}" data-mi="${i}">${esc(b.label)}</button>`).join('');
+  $('#modal').classList.add('on');
+}
+function closeModal() { $('#modal').classList.remove('on'); }
+
+// ---------------------------------------------------------------- input
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+function slotAt(x, y) {
+  const c = Math.floor((x - GX) / CELL), r = Math.floor((y - GY) / CELL);
+  if (c < 0 || c >= GRID || r < 0 || r >= GRID) return -1;
+  return r * GRID + c;
+}
+cv.addEventListener('mousemove', e => { const p = canvasPos(e); hover = slotAt(p.x, p.y); });
+cv.addEventListener('mouseleave', () => { hover = -1; });
+cv.addEventListener('click', e => {
+  const p = canvasPos(e), i = slotAt(p.x, p.y);
+  sel = (i === sel) ? -1 : i;
+  if (tab !== 'build') setTab('build');
+  refreshPanel(true); uiTick();
+});
+document.addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { setTab(tb.dataset.tab); return; }
+  const mb = e.target.closest('[data-mi]');
+  if (mb) { const b = modalBtns[+mb.dataset.mi]; closeModal(); if (b && b.fn) b.fn(); return; }
+  const a = e.target.closest('[data-act]');
+  if (a && !a.disabled) doAct(a.dataset.act, a.dataset.arg);
+});
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('on', el.dataset.tab === t));
+  refreshPanel(true); uiTick();
+}
+$('#btnEarly').addEventListener('click', () => { triggerEarly(); uiTick(); });
+$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable', ok ? 'good' : 'warn'); });
+$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); });
+window.addEventListener('beforeunload', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+// ---------------------------------------------------------------- loop
+let lastT = performance.now(), uiAcc = 0;
+function frame(now) {
+  let raw = (now - lastT) / 1000; lastT = now;
+  if (raw > 2) {                       // tab was hidden: catch the economy up, keep waves paused
+    const before = Object.assign({}, S.res);
+    simulateOffline(Math.min(raw, OFFLINE_CAP), 1);
+    const g = Math.round(S.res.scrap - before.scrap);
+    toast(`Caught up ${fmtTime(raw)} away${g > 0 ? `: +${fmt(g)} Scrap` : ''}`, 'good');
+    raw = 0;
+  }
+  const dt = Math.min(raw, 0.1);       // delta-time clamp
+  update(dt);
+  render();
+  uiAcc += dt;
+  if (uiAcc >= 0.2) { uiAcc = 0; uiTick(); }
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- boot
+function boot() {
+  setupCanvas();
+  buildResbar();
+  const loaded = loadSave();
+  let offlineReport = null;
+  if (loaded) {
+    S = loaded;
+    resetTransient();
+    S.survivors.forEach(s => { initSurvivor(s); });
+    if (S.phase === 'night') { S.phase = 'day'; S.dayLen = Math.max(15, S.dayLen); S.dayTimer = 15; }
+    S.wall = clamp(S.wall, 0, wallMax()); S.hqHp = clamp(S.hqHp, 1, hqMax());
+    const away = Math.max(0, (Date.now() - (S.savedAt || Date.now())) / 1000);
+    if (away > 30) {
+      const before = Object.assign({}, S.res);
+      const eff = has('offline') ? 0.8 : 0.5;
+      const secs = Math.min(away, OFFLINE_CAP);
+      simulateOffline(secs, eff);
+      if (away > 120) { S.wall = wallMax(); S.hqHp = hqMax(); }
+      for (const s of S.survivors) s.energy = Math.max(s.energy, 0.8);
+      offlineReport = { away, secs, eff, gains: Object.fromEntries(RES.map(k => [k, S.res[k] - before[k]])) };
+    }
+    S.survivors.forEach(assign);
+    log(`Welcome back to Sector ${S.meta.sector}.`, 'info');
+  } else {
+    S = newState();
+    resetTransient();
+    seedSurvivors();
+    log('Tip: assign Juno (idle) to Guard in the Survivors tab.', 'info');
+    log('Tip: click an empty slot on the map, then Build.', 'info');
+    log('Your survivors have claimed an abandoned depot. Night is coming.', 'info');
+  }
+  econ = computeRates(liveWorkers());
+  refreshPanel(true);
+  uiTick();
+  if (offlineReport) {
+    const o = offlineReport;
+    const rows = RES.map(k => {
+      const v = o.gains[k];
+      return `<div class="gain"><span style="color:${RI[k].c}">${RI[k].ico} ${RI[k].name}</span><b class="${v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : 'zero'}">${v >= 0 ? '+' : ''}${fmt(v)}</b></div>`;
+    }).join('');
+    showModal('Welcome back, Commander', `<p>You were away for <b>${fmtTime(o.away)}</b>${o.away > OFFLINE_CAP ? ' (offline gains are capped at 8h)' : ''}. Your survivors kept working at ${Math.round(o.eff * 100)}% efficiency.</p>
+      ${rows}<p>The horde waited for you. Walls ${o.away > 120 ? 'are fully repaired' : 'are holding'}.</p>`, [{ label: 'Collect', cls: 'pri' }]);
+  } else if (!loaded) {
+    showModal('HOLDFAST', `<p>The dead walk, but this depot has walls. Keep your survivors fed, armed and busy, and hold out night after night.</p>
+      <p><b style="color:var(--text)">By day:</b> build in the slots around the Command Post and assign survivors to Scavenge, Farm, Guard or Repair.<br>
+      <b style="color:var(--text)">By night:</b> the horde attacks the wall. Watchtowers, guards and the HQ gun defend it.</p>
+      <p>Progress saves automatically and continues while you're away.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
+  }
+  save();
+  setInterval(save, 5000);
+  lastT = performance.now();
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>
