@@ -1,5 +1,7 @@
 # HOLDFAST: Idle Zombie Defense
-### Game Design Document (v1.0, prototype)
+### Game Design Document (v2.0, prototype)
+
+> **v2 note:** Section 8 describes the v2 systems. Where Section 8 and Sections 1–7 disagree, Section 8 wins: the wall now has four sides, Beacons are spent instead of giving a flat bonus, buildings go up to level X, and the HQ goes up to IX.
 
 ---
 
@@ -197,3 +199,103 @@ Each survivor is an autonomous agent with a **role** (player-assigned job) and a
 - **Loop:** `requestAnimationFrame`, `dt = min(elapsed, 0.1)`. Gaps over 2 s run an economy catch-up.
 - **Audio:** Web Audio synthesized blips, muted by default, with a toggle.
 - **Persistence:** `localStorage` key `holdfast_save_v1`, autosave every 5 s, a manual save, and a Reset Save button with confirmation.
+
+---
+
+## 8. Version 2 Systems
+
+### 8.1 Mid-game pacing
+- **Scaling:** `hpMult = 1.13^(n−1) × 1.05^max(0, n−8) × (1 + 0.12(k−1)) × hard × sector condition`. The extra 5% per wave after wave 8 keeps late waves dangerous.
+- **Boss nights:** every 5th wave adds a **Behemoth**: 520 base HP, 4 armor, 9 px/s, 26 wall dmg/s, plus 1 more for every 20 waves. It always spawns from the horde's side and has its own health bar at the top of the map. Killing it pays 40 Scrap (scaled) and `10 + n` Intel.
+- **Upgrade ceiling:** buildings go to **level X** and the HQ to **level IX**. The building cap is HQ level + 1. HQ cost is `150 × 2.2^(L−1)` Scrap, with Food and Power from tier III. Storage is `(1 + 0.6 × depot levels) × 1.4^(HQ−1)`, so late HQ tiers need Storage Depots.
+- **Research tier IV:**
+
+| Node | Cost | Requires | Effect |
+|---|---|---|---|
+| Fortress Doctrine | 200 | Auto-Repair | +50% wall HP, +3 armor on every side |
+| Mechanized Salvage | 220 | Offline Logistics + Ammo Press | Scavengers +50%, Scavenger Posts ×2 |
+| Artillery Doctrine | 250 | Night Optics + Incendiary | Turrets fire 25% faster, +25% dmg |
+| Gene-Spliced Crops | 200 | Efficient Rations | +50% Food |
+| Trauma Surgery | 180 | Signal Boost | Healing ×3, death chance halved |
+
+- **Hard mode:** you choose it in the Evacuate dialog, so it's only available from the second sector on. Zombies get +60% HP and +40% count. Wave rewards are +50%, and Beacons from that sector are +75%.
+
+### 8.2 Defense decisions
+- **Turret variants:**
+
+| Turret | Unlock | Cost | Behavior |
+|---|---|---|---|
+| Watchtower | HQ I | 50 Scrap, 10 Ammo | 9 dmg ×1.5/level, range 180, 0.5 Ammo/shot, targets the nearest |
+| Scattergun | HQ II | 70 Scrap, 15 Ammo | 5 pellets × 4 dmg, range 115, 1 Ammo/volley. Pellets fly straight and hit the first zombie in their path. |
+| Sniper Nest | HQ II | 90 Scrap, 10 Ammo | 40 dmg, ignores armor, range 300, 2.5 s reload, targets the zombie with the most HP |
+| Flame Turret | HQ III | 110 Scrap, 20 Power | 14 dmg/s to everything in a ±25° cone, range 92, burns 0.4 Ammo/s per level |
+
+- **Four-sided wall:** each side (N, E, S, W) has its own HP: `(120 + 60 × (HQ−1) + 150 × barricade levels on that side) × wall multipliers`. A zombie attacks the side it reaches, and only that side can be breached.
+- **Barricades guard one side.** A Barricade reinforces the wall side nearest its slot. A slot that is equally close to two sides gives 75% to each. Selecting a Barricade highlights the sides it covers.
+- Repairers fix whichever is weakest: the HQ or the most damaged wall side.
+- **Directional hordes:** from wave 3, there's a 75% chance a horde has a focus side. 75% of its zombies, and the boss, come from that side. Scouts announce the side at dawn, and the map shows pulsing **HORDE** chevrons on that edge all day. At night, 60% of guards move to the threatened side.
+
+### 8.3 Survivor personality
+- **Traits:** 70% of recruits have one. Sharpshooter gives +60% guard damage. Green Thumb gives +50% farming. Scrounger gives +50% scavenging. Fast Hands gives +60% repair. Tireless drains energy 40% slower. Tough takes half damage. Coward does 40% less guard damage but never gets hurt. The three starting survivors are a Scrounger, a Green Thumb and a Sharpshooter.
+- **Job levels:** survivors earn 1 XP per second working. Guards earn 0.3 XP/s by day, plus 1 per hit and 4 per kill. `Level = min(10, floor(√(XP/30)))`, and each level adds +8% output in that job. Levels are tracked per job.
+- **Injury and death:**
+  - Zombies at a wall hurt guards and repairers within 24 px.
+  - Zombies inside the wall hurt anyone they touch.
+  - A Bloater blast deals 45 damage to anyone within 45 px.
+  - An overrun hurts each survivor with a 35% chance.
+  - Below 35 HP a survivor falls back (state INJURED) and heals at 100 HP per minute. Shelters make that 1.5× and Trauma Surgery 3×.
+  - At 0 HP a survivor dies with a 50% chance (25% with Trauma Surgery). Otherwise they drop to 5 HP. The last survivor never dies.
+
+### 8.4 Prestige depth
+- Beacons are now a currency spent on permanent upgrades. Unspent Beacons from v1 saves carry over.
+
+| Upgrade | Max | Cost (level L→L+1) | Effect per level |
+|---|---|---|---|
+| Salvage Network | 10 | 1+L | +10% all production |
+| Veteran Arsenal | 10 | 1+L | +8% all damage |
+| Prefab Walls | 5 | 1+L | +15% wall HP |
+| Supply Cache | 5 | 2 | Start each sector with +100 Scrap, +50 Food, +50 Ammo |
+| Survivor Caravan | 3 | 3(L+1) | +1 starting survivor |
+| Long Watch | 4 | 2+L | Offline cap +2 h, offline efficiency +5% |
+| Field Notes | 1 | 8 | Start with all Tier I research done |
+
+- **Sector conditions:** every sector after the first rolls one condition:
+  - Toxic Rain: Food −20%.
+  - Scrap-Rich Ruins: Scrap +30%.
+  - Blood Moon: zombies 20% faster, kill drops +50%.
+  - Ironclad Dead: Brutes from wave 3, wave Intel +25%.
+  - Long Nights: days 25% shorter, wave rewards +30%.
+  - Old Power Grid: Power +50%.
+  - Calm Sector: zombie HP −10%, production −10%.
+
+### 8.5 Idle quality of life
+- **Auto-horde** unlocks at wave 3, or once you've evacuated, with a toggle in the wave bar. It triggers the horde early once 5 seconds of day have passed, but only when all of these hold:
+  - Every wall side and the HQ are at 85% or more.
+  - Ammo is at least min(40, 30% of the cap).
+  - No guards are injured.
+  - Estimated defense DPS × 35 s is at least the horde's total HP.
+
+  The button shows *Waiting* with the reason in its tooltip.
+- **Bulk upgrades:** the selected building has ×5 and Max buttons, which upgrade while you can afford it.
+- **Rate breakdown:** hovering (or tapping) a resource shows each source and sink: HQ, buildings, workers, eating, each power consumer, workshop conversion and combat ammo use. It also shows brownout, starvation and storage-full warnings.
+- **Save codes:** Export gives an `HF2:` base64 code of the full save. Import validates the code before replacing the game. This fixes progress in viewers where `localStorage` is unavailable.
+
+### 8.6 Polish
+- **Hotkeys:**
+
+| Key | Action |
+|---|---|
+| Q W E R | Switch tabs |
+| 1–9, 0, −, = | Build |
+| Arrow keys | Move the selection |
+| U / Shift+U | Upgrade / Max upgrade |
+| Space | Trigger the horde early |
+| A | Toggle auto-horde |
+| M | Toggle sound |
+| Esc | Close dialog / clear selection |
+| ? | Show the shortcut list |
+
+- **Tutorial highlights:** the current goal's target pulses: the button, the tab or the map slot. There are now 13 goals, including the Sniper Nest and the wave 5 boss. Highlights can be turned off in Settings.
+- **Resource history:** the Sector tab shows one sparkline per resource, sampled every 10 s for the last 30 minutes. The history is saved.
+- **Mobile layout:** below 980 px the sidebar stacks under the map. Below 640 px the chips go compact, the wave bar wraps, the legend hides and touch targets get larger. There's no horizontal overflow at 390 px.
+- **Night ambience:** when sound is on, a low detuned drone (two sawtooths through a 170 Hz low-pass) fades in with the darkness. Band-passed noise "groans" play every 4–9 s.

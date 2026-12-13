@@ -4,49 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HOLDFAST: Idle Zombie Defense</title>
-<meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures on a walled compound grid, assign survivors to scavenge, farm, guard or repair, and defend against nightly zombie hordes. It has a minimalist dark interface with resource counters, research, offline progress and a prestige evacuation. Similar to idle tower defense and incremental games.">
+<meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures and four turret types on a walled compound grid, assign survivors with traits and job levels to scavenge, farm, guard or repair, and defend each wall side against directional nightly hordes and boss nights. It has a minimalist dark interface with resource breakdowns, research, offline progress, save codes and a prestige evacuation with a Beacon upgrade tree. Similar to idle tower defense and incremental games.">
 <style>
 :root{
   --bg:#0b0d10;--panel:#14171c;--panel2:#1b1f26;--line:#2a303a;--text:#eef1f5;--dim:#8d97a5;
   --accent:#f2c14e;--danger:#ff5d5d;--ok:#5fc46a;
-  --scrap:#e08a3c;--food:#5fc46a;--ammo:#d9b44a;--power:#47c6e6;--intel:#a983f0;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
   font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-button{font:inherit;color:inherit}
+button,textarea,input{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100vh;min-height:600px}
 header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
 .brand span{color:var(--accent)}
 .brand small{display:block;font-size:9px;letter-spacing:.2em;color:var(--dim);font-weight:600}
 #resbar{display:flex;gap:6px;flex:1;flex-wrap:wrap}
-.chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:7px;padding:3px 9px;min-width:122px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:7px;padding:3px 9px;min-width:122px;cursor:help}
 .chip .top{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .chip .ico{color:var(--c);font-weight:800;width:12px;text-align:center}
 .chip .nm{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .chip .val{font-weight:750;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
-.chip .bot{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums}
+.chip .bot{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-variant-numeric:tabular-nums}
 .chip .cap{color:var(--dim)}
 .chip.full{border-color:var(--accent)}
 .chip.full .cap{color:var(--accent);font-weight:700}
+#tip{position:fixed;z-index:40;display:none;background:#0f1216;border:1px solid #3a4250;border-radius:9px;padding:8px 10px;min-width:230px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:12px;pointer-events:none}
+#tip .tl{display:flex;justify-content:space-between;gap:14px;padding:2px 0;font-variant-numeric:tabular-nums}
+#tip .tt{font-weight:800;margin-bottom:4px}
+#tip .tn{color:var(--dim);font-size:11px;margin-top:4px;border-top:1px solid var(--line);padding-top:4px}
 .pos{color:var(--ok)}.neg{color:var(--danger)}.zero{color:var(--dim)}
 .hbtns{display:flex;gap:6px}
-.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:600;white-space:nowrap;touch-action:manipulation}
 .btn:hover:not(:disabled){border-color:#4a5363;background:#222833}
 .btn:disabled{opacity:.38;cursor:not-allowed}
 .btn.pri{background:var(--accent);color:#16130a;border-color:var(--accent)}
 .btn.pri:hover:not(:disabled){background:#ffd466}
 .btn.red{background:#3a1717;border-color:#6b2a2a;color:#ffd0d0}
+.btn.on{border-color:var(--ok);color:#bff0c4}
 .btn.sm{padding:3px 8px;font-size:12px}
+.hl{outline:2px solid var(--accent)!important;outline-offset:2px;animation:hlp 1.1s ease-in-out infinite}
+@keyframes hlp{50%{outline-color:rgba(242,193,78,.15)}}
 main{flex:1;display:flex;min-height:0}
-#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;padding:10px;background:#07090b}
-#cvwrap{position:relative;width:100%;aspect-ratio:3/2;max-width:calc((100vh - 84px) * 1.5)}
-#cv{width:100%;height:100%;display:block;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:#1f251c}
-#wavebar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:12px;align-items:center;background:rgba(11,13,16,.88);
-  border:1px solid var(--line);border-radius:9px;padding:7px 10px;backdrop-filter:blur(3px)}
-#phase{font-weight:800;letter-spacing:.08em;min-width:86px}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;padding:10px;background:#07090b}
+#stagein{width:100%;max-width:calc((100vh - 150px) * 1.5);display:flex;flex-direction:column;gap:8px}
+#cvwrap{position:relative;width:100%;aspect-ratio:3/2}
+#cv{width:100%;height:100%;display:block;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:#1f251c;touch-action:manipulation}
+#wavebar{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+#phase{font-weight:800;letter-spacing:.08em;min-width:86px;white-space:nowrap}
 #phase.day{color:var(--accent)}#phase.night{color:#8fa8ff}
+#phase small{display:block;font-size:9px;letter-spacing:.12em;color:var(--danger)}
 .wmid{flex:1;min-width:0}
 #wtext{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wtext b{color:var(--text)}
@@ -56,13 +63,13 @@ main{flex:1;display:flex;min-height:0}
 .mini{display:flex;align-items:center;gap:5px}
 .mini span{width:28px}
 .mini .bar{flex:1;margin:0;height:5px}
-#toasts{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
-.toast{background:rgba(11,13,16,.92);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;animation:tin .25s ease-out}
+#toasts{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:90%}
+.toast{background:rgba(11,13,16,.92);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;animation:tin .25s ease-out;text-align:center}
 .toast.warn{border-color:var(--danger);color:#ffd2d2}.toast.good{border-color:var(--ok)}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#legend{position:absolute;left:10px;bottom:10px;background:rgba(11,13,16,.8);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:10.5px;color:var(--dim);display:flex;gap:9px;flex-wrap:wrap;max-width:62%}
+#legend{position:absolute;left:10px;bottom:10px;background:rgba(11,13,16,.8);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:10.5px;color:var(--dim);display:flex;gap:9px;flex-wrap:wrap;max-width:62%;pointer-events:none}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-aside{width:370px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+aside{width:380px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tab{flex:1;padding:10px 4px;text-align:center;cursor:pointer;color:var(--dim);font-weight:700;border:0;border-bottom:2px solid transparent;background:none;letter-spacing:.03em}
 .tab.on{color:var(--text);border-bottom-color:var(--accent)}
@@ -76,22 +83,26 @@ aside{width:370px;background:var(--panel);border-left:1px solid var(--line);disp
 h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px}
 .card.sel{border-color:var(--accent)}
+.card.locked{opacity:.55}
 .row{display:flex;align-items:center;gap:8px}
 .grow{flex:1;min-width:0}
 .nm2{font-weight:700}
 .sub{font-size:11.5px;color:var(--dim)}
 .lvl{font-size:10px;font-weight:800;color:#16130a;background:var(--accent);border-radius:4px;padding:0 5px;margin-left:4px}
+.badge{font-size:10px;font-weight:800;border-radius:4px;padding:1px 6px;background:#4a1d1d;color:#ffb3b3;margin-left:6px;letter-spacing:.04em}
 .sw{width:26px;height:26px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#111}
 .cost{font-size:11.5px;font-weight:700;margin-right:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cost.lack{color:var(--danger)!important;text-decoration:line-through;opacity:.85}
 .costs{margin-top:4px}
+.btnrow{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .roleRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .roleRow:last-child{border-bottom:0}
 .cnt{width:26px;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .pip{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .roster{font-size:11.5px}
-.roster .r{display:grid;grid-template-columns:1fr 66px 74px 46px;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #222832}
-.ebar{height:5px;background:#262c35;border-radius:3px;overflow:hidden}
+.roster .r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr) minmax(0,.9fr) 48px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #222832}
+.roster .tr{display:block;font-size:10px;color:#c9a96a}
+.ebar{height:4px;background:#262c35;border-radius:3px;overflow:hidden;margin:2px 0}
 .ebar i{display:block;height:100%}
 .tier{margin-bottom:10px}
 .rnode{display:flex;gap:8px;align-items:center}
@@ -101,19 +112,45 @@ h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase
 .tag.done{background:#1f3a24;color:#9fe0a6}
 .kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px}
 .kv span:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#histcv{width:100%;height:auto;display:block}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;z-index:50}
 #modal.on{display:flex}
-.mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(460px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .mbox h2{margin:0 0 8px;font-size:18px}
 .mbox p{color:var(--dim);margin:6px 0}
-.mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.mbox textarea{width:100%;height:110px;background:#0d1014;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.mbox label{display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 .gain{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}
+kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:600 12px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
 @media (max-width:980px){
   main{flex-direction:column}
-  aside{width:auto;border-left:0;border-top:1px solid var(--line);height:48vh}
-  #cvwrap{max-width:100%}
+  aside{width:auto;border-left:0;border-top:1px solid var(--line);height:auto;min-height:50vh}
+  #stagein{max-width:100%}
   #app{height:auto}
+  #panel{max-height:none}
 }
+@media (max-width:640px){
+  header{padding:6px 8px;gap:6px}
+  .brand{font-size:13px}
+  #resbar{gap:4px;flex-basis:100%;order:3}
+  .chip{min-width:0;flex:1 1 30%;padding:2px 6px}
+  .chip .nm{display:none}
+  .hbtns{margin-left:auto}
+  #stage{padding:6px}
+  #wavebar{flex-wrap:wrap;gap:6px}
+  .wmid{flex-basis:100%;order:2}
+  .minis{width:auto;flex:1;order:3}
+  #wavebar .btn{order:4}
+  #wtext{white-space:normal}
+  #legend{display:none}
+  .btn{padding:8px 12px}
+  .btn.sm{padding:6px 10px}
+  .roster .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px}
+  .roster .r .st{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}.toast{animation:none}}
 </style>
 </head>
 <body>
@@ -122,14 +159,14 @@ h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase
     <div class="brand">HOLD<span>FAST</span><small>IDLE ZOMBIE DEFENSE</small></div>
     <div id="resbar"></div>
     <div class="hbtns">
-      <button class="btn" id="btnSound" title="Synthesized sound effects">Sound: Off</button>
+      <button class="btn" id="btnKeys" title="Keyboard shortcuts (?)">Keys</button>
+      <button class="btn" id="btnSound" title="Synthesized sound effects and night ambience (M)">Sound: Off</button>
       <button class="btn" id="btnSave">Save</button>
     </div>
   </header>
   <main>
     <section id="stage">
-      <div id="cvwrap">
-        <canvas id="cv" width="960" height="640"></canvas>
+      <div id="stagein">
         <div id="wavebar">
           <div id="phase" class="day">DAY 1</div>
           <div class="wmid">
@@ -137,31 +174,36 @@ h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase
             <div class="bar"><i id="wprog"></i></div>
           </div>
           <div class="minis">
-            <div class="mini"><span>WALL</span><div class="bar"><i id="wallbar" style="background:#9aa6b4"></i></div></div>
+            <div class="mini" title="Weakest wall side"><span>WALL</span><div class="bar"><i id="wallbar" style="background:#9aa6b4"></i></div></div>
             <div class="mini"><span>HQ</span><div class="bar"><i id="hqbar" style="background:#5fc46a"></i></div></div>
           </div>
-          <button class="btn pri" id="btnEarly">Trigger Horde Early</button>
+          <button class="btn" id="btnAuto" title="Automatically start the horde early when your defenses are ready (A)">Auto: Off</button>
+          <button class="btn pri" id="btnEarly" title="Start tonight's horde now for bonus rewards (Space)">Trigger Horde Early</button>
         </div>
-        <div id="legend">
-          <span><i style="background:#f0954a"></i>Scavenge</span>
-          <span><i style="background:#62d26f"></i>Farm</span>
-          <span><i style="background:#5aa8ff"></i>Guard</span>
-          <span><i style="background:#f5d547"></i>Repair</span>
-          <span><i style="background:#9aa3ad"></i>Idle</span>
-          <span><i style="background:#7fae4e"></i>Shambler</span>
-          <span><i style="background:#cbdc8c"></i>Runner</span>
-          <span><i style="background:#a768d0"></i>Bloater</span>
-          <span><i style="background:#9a3a30"></i>Brute</span>
+        <div id="cvwrap">
+          <canvas id="cv" width="960" height="640"></canvas>
+          <div id="legend">
+            <span><i style="background:#f0954a"></i>Scavenge</span>
+            <span><i style="background:#62d26f"></i>Farm</span>
+            <span><i style="background:#5aa8ff"></i>Guard</span>
+            <span><i style="background:#f5d547"></i>Repair</span>
+            <span><i style="background:#9aa3ad"></i>Idle</span>
+            <span><i style="background:#7fae4e"></i>Shambler</span>
+            <span><i style="background:#cbdc8c"></i>Runner</span>
+            <span><i style="background:#a768d0"></i>Bloater</span>
+            <span><i style="background:#9a3a30"></i>Brute</span>
+            <span><i style="background:#5a2d6e"></i>Behemoth</span>
+          </div>
+          <div id="toasts"></div>
         </div>
-        <div id="toasts"></div>
       </div>
     </section>
     <aside>
       <div class="tabs">
-        <button class="tab on" data-tab="build">Build</button>
-        <button class="tab" data-tab="surv">Survivors</button>
-        <button class="tab" data-tab="research">Research</button>
-        <button class="tab" data-tab="sector">Sector</button>
+        <button class="tab on" data-tab="build" title="Q">Build</button>
+        <button class="tab" data-tab="surv" title="W">Survivors</button>
+        <button class="tab" data-tab="research" title="E">Research</button>
+        <button class="tab" data-tab="sector" title="R">Sector</button>
       </div>
       <div id="goal"></div>
       <div id="panel"></div>
@@ -169,12 +211,13 @@ h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase
     </aside>
   </main>
 </div>
+<div id="tip"></div>
 <div id="modal"><div class="mbox"><h2 id="mtitle"></h2><div id="mbody"></div><div class="mbtns" id="mbtns"></div></div></div>
 
 <script>
 'use strict';
 /* =====================================================================
-   HOLDFAST: Idle Zombie Defense
+   HOLDFAST: Idle Zombie Defense (v2)
    Architecture:
      STATE      -> S (serializable) + transient arrays (Z, P, FX, TXT, T)
      SIMULATION -> update(dt): econStep, updWave, updSurvivor, updZombie,
@@ -188,10 +231,11 @@ const W = 960, H = 640, CELL = 60, GRID = 5;
 const GX = W / 2 - CELL * GRID / 2, GY = H / 2 - CELL * GRID / 2;
 const CX = W / 2, CY = H / 2;
 const WALL = { x0: GX - 18, y0: GY - 18, x1: GX + CELL * GRID + 18, y1: GY + CELL * GRID + 18 };
-const HQ_SLOT = 12;
+const HQ_SLOT = 12, HQ_MAX = 9, B_MAX = 10;
 const SAVE_KEY = 'holdfast_save_v1';
-const OFFLINE_CAP = 8 * 3600;
 const TAU = Math.PI * 2;
+const SIDE_NAME = ['north', 'east', 'south', 'west'];
+const SIDE_ANG = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
 
 const RES = ['scrap', 'food', 'ammo', 'power', 'intel'];
 const RI = {
@@ -206,82 +250,144 @@ const ROLES = {
   idle:   { name: 'Idle',     c: '#9aa3ad', desc: 'Rests near the HQ. Produces nothing.' },
   scav:   { name: 'Scavenge', c: '#f0954a', desc: '+1.0 Scrap/s each. Leaves the walls by day.' },
   farm:   { name: 'Farm',     c: '#62d26f', desc: '+0.7 Food/s each. Works at Farms.' },
-  guard:  { name: 'Guard',    c: '#5aa8ff', desc: 'Shoots from the wall: 5 dmg, 1 Ammo/shot.' },
-  repair: { name: 'Repair',   c: '#f5d547', desc: 'Restores 4 wall/HQ HP per second.' },
+  guard:  { name: 'Guard',    c: '#5aa8ff', desc: 'Shoots from the wall: 5 dmg, 1 Ammo/shot. Risky.' },
+  repair: { name: 'Repair',   c: '#f5d547', desc: 'Restores 4 HP/s to the weakest wall or the HQ.' },
 };
 const ROLE_ORDER = ['scav', 'farm', 'guard', 'repair'];
+
+const TRAITS = {
+  sharp:     { name: 'Sharpshooter', desc: '+60% guard damage' },
+  green:     { name: 'Green Thumb',  desc: '+50% farming' },
+  scrounger: { name: 'Scrounger',    desc: '+50% scavenging' },
+  hands:     { name: 'Fast Hands',   desc: '+60% repair speed' },
+  tireless:  { name: 'Tireless',     desc: 'Tires 40% slower' },
+  tough:     { name: 'Tough',        desc: 'Takes half damage' },
+  coward:    { name: 'Coward',       desc: '-40% guard damage, never gets hurt' },
+};
+const TRAIT_IDS = Object.keys(TRAITS);
 
 const STATE_INFO = {
   idle: ['IDLE', 'Idle'], scavOut: ['SCAV', 'Heading out'], scavSearch: ['SCAV', 'Scavenging'],
   scavBack: ['SCAV', 'Hauling loot'], shelter: ['HIDE', 'Sheltering'], toFarm: ['FARM', 'To farm'],
   farm: ['FARM', 'Farming'], toPost: ['GRD', 'To post'], guard: ['GRD', 'Guarding'],
   toRepair: ['REP', 'To repair'], repair: ['REP', 'Repairing'], standby: ['STBY', 'Standby'],
-  toRest: ['Zz', 'Tired'], rest: ['Zz', 'Resting'],
+  toRest: ['Zz', 'Tired'], rest: ['Zz', 'Resting'], toHeal: ['INJ', 'Injured'], heal: ['INJ', 'Recovering'],
 };
 const WORK_ST = { scavOut: 1, scavSearch: 1, scavBack: 1, toFarm: 1, farm: 1, toPost: 1, guard: 1, toRepair: 1, repair: 1 };
 
-const BD = {
-  scav:    { name: 'Scavenger Post',  cost: { scrap: 30 }, col: '#e08a3c', pw: 0,   abbr: 'SC',
-             info: l => `+${f1(0.6 * l)} Scrap/s, +${25 * l}% scavenger yield` },
-  farm:    { name: 'Hydroponic Farm', cost: { scrap: 25 }, col: '#5fc46a', pw: 0.3, abbr: 'FM',
-             info: l => `+${f1(0.5 * l)} Food/s, +${25 * l}% farmer yield` },
-  gen:     { name: 'Generator',       cost: { scrap: 40 }, col: '#47c6e6', pw: 0,   abbr: 'GN',
-             info: l => `+${f1(2 * l)} Power/s` },
-  tower:   { name: 'Watchtower',      cost: { scrap: 50, ammo: 10 }, col: '#d6dde5', pw: 0.2, abbr: 'WT',
-             info: l => `${f1(towerDmg(l))} dmg, range ${Math.round(towerRange(l))}, 0.5 Ammo/shot` },
-  barr:    { name: 'Barricade',       cost: { scrap: 35 }, col: '#b08a5e', pw: 0,   abbr: 'BR',
-             info: l => `+${150 * l} max wall HP, +${l} wall armor` },
-  shop:    { name: 'Ammo Workshop',   cost: { scrap: 60 }, col: '#d9b44a', pw: 0.5, abbr: 'AW',
-             info: l => `Presses ${f1(l * (has('press') ? 1.6 : 1))} Scrap into Ammo per second` },
-  shelter: { name: 'Shelter',         cost: { scrap: 40, food: 10 }, col: '#c08cf0', pw: 0, abbr: 'SH',
-             info: l => `+${3 * l} population cap, +${50 * l}% rest speed` },
-  radio:   { name: 'Radio Tower',     cost: { scrap: 80, power: 15 }, col: '#a983f0', pw: 0.6, abbr: 'RT',
-             info: l => `+${f1(0.4 * l)} Intel/s, recruits ${Math.round((1 - Math.pow(0.92, l)) * 100)}% cheaper` },
-  store:   { name: 'Storage Depot',   cost: { scrap: 70 }, col: '#8fa3b8', pw: 0,   abbr: 'SD',
-             info: l => `+${60 * l}% storage for all resources` },
+// turret stats: dmg (lvl I), growth per level, range, range per level, cooldown, ammo per shot (flame: per second)
+const TURRET = {
+  tower:   { dmg: 9,  g: 1.5,  rng: 180, rg: 15, cd: 0.8, ammo: 0.5 },
+  shotgun: { dmg: 4,  g: 1.45, rng: 115, rg: 8,  cd: 1.2, ammo: 1, pellets: 5 },
+  sniper:  { dmg: 40, g: 1.5,  rng: 300, rg: 20, cd: 2.5, ammo: 1, pierce: true },
+  flame:   { dmg: 14, g: 1.45, rng: 92,  rg: 6,  cd: 0,   ammo: 0.4, flame: true },
 };
-const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store'];
+const BD = {
+  scav:    { name: 'Scavenger Post',  cost: { scrap: 30 }, col: '#e08a3c', pw: 0,   abbr: 'SC', hq: 1,
+             info: l => `+${f1(0.6 * l)} Scrap/s, +${25 * l}% scavenger yield` },
+  farm:    { name: 'Hydroponic Farm', cost: { scrap: 25 }, col: '#5fc46a', pw: 0.3, abbr: 'FM', hq: 1,
+             info: l => `+${f1(0.5 * l)} Food/s, +${25 * l}% farmer yield` },
+  gen:     { name: 'Generator',       cost: { scrap: 40 }, col: '#47c6e6', pw: 0,   abbr: 'GN', hq: 1,
+             info: l => `+${f1(2 * l)} Power/s` },
+  tower:   { name: 'Watchtower',      cost: { scrap: 50, ammo: 10 }, col: '#d6dde5', pw: 0.2, abbr: 'WT', hq: 1,
+             info: l => `${f1(towerDmg('tower', l))} dmg, range ${Math.round(towerRange('tower', l))}, 0.5 Ammo/shot` },
+  barr:    { name: 'Barricade',       cost: { scrap: 35 }, col: '#b08a5e', pw: 0,   abbr: 'BR', hq: 1,
+             info: l => `+${150 * l} HP and +${l} armor on the nearest wall side` },
+  shop:    { name: 'Ammo Workshop',   cost: { scrap: 60 }, col: '#d9b44a', pw: 0.5, abbr: 'AW', hq: 1,
+             info: l => `Presses ${f1(l * (has('press') ? 1.6 : 1))} Scrap into Ammo per second` },
+  shelter: { name: 'Shelter',         cost: { scrap: 40, food: 10 }, col: '#c08cf0', pw: 0, abbr: 'SH', hq: 1,
+             info: l => `+${3 * l} population cap, faster rest and healing` },
+  radio:   { name: 'Radio Tower',     cost: { scrap: 80, power: 15 }, col: '#a983f0', pw: 0.6, abbr: 'RT', hq: 1,
+             info: l => `+${f1(0.4 * l)} Intel/s, recruits ${Math.round((1 - Math.pow(0.92, l)) * 100)}% cheaper` },
+  store:   { name: 'Storage Depot',   cost: { scrap: 70 }, col: '#8fa3b8', pw: 0,   abbr: 'SD', hq: 1,
+             info: l => `+${60 * l}% storage for all resources` },
+  shotgun: { name: 'Scattergun',      cost: { scrap: 70, ammo: 15 }, col: '#ff9a5c', pw: 0.2, abbr: 'SG', hq: 2,
+             info: l => `5 pellets x ${f1(towerDmg('shotgun', l))} dmg, short range ${Math.round(towerRange('shotgun', l))}` },
+  sniper:  { name: 'Sniper Nest',     cost: { scrap: 90, ammo: 10 }, col: '#7fd4ff', pw: 0.3, abbr: 'SN', hq: 2,
+             info: l => `${f1(towerDmg('sniper', l))} armor-piercing dmg, range ${Math.round(towerRange('sniper', l))}, targets the toughest` },
+  flame:   { name: 'Flame Turret',    cost: { scrap: 110, power: 20 }, col: '#ff5a3c', pw: 0.5, abbr: 'FT', hq: 3,
+             info: l => `${f1(towerDmg('flame', l))} dmg/s to everything in a cone, range ${Math.round(towerRange('flame', l))}` },
+};
+const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store', 'shotgun', 'sniper', 'flame'];
+const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 
 const ZT = {
   shambler: { name: 'Shambler', hp: 20,  spd: 23, dps: 4,  r: 7,   col: '#7fae4e', drop: 1 },
   runner:   { name: 'Runner',   hp: 12,  spd: 46, dps: 3,  r: 5.5, col: '#cbdc8c', drop: 1 },
   bloater:  { name: 'Bloater',  hp: 45,  spd: 17, dps: 0,  r: 11,  col: '#a768d0', drop: 3, burst: 60 },
   brute:    { name: 'Brute',    hp: 140, spd: 14, dps: 16, r: 12,  col: '#9a3a30', drop: 8, armor: 3 },
+  behemoth: { name: 'Behemoth', hp: 520, spd: 9,  dps: 26, r: 19,  col: '#5a2d6e', drop: 40, armor: 4, boss: true },
 };
 
 const RS = [
   { id: 'routes',     tier: 1, cost: 15, req: [], name: 'Scavenging Routes', desc: '+30% Scrap production' },
   { id: 'hydro',      tier: 1, cost: 15, req: [], name: 'Hydroponics II',    desc: '+30% Food production' },
-  { id: 'ballistics', tier: 1, cost: 20, req: [], name: 'Ballistics',        desc: '+30% tower, guard and HQ damage' },
-  { id: 'walls',      tier: 1, cost: 20, req: [], name: 'Reinforced Walls',  desc: '+40% max wall HP' },
+  { id: 'ballistics', tier: 1, cost: 20, req: [], name: 'Ballistics',        desc: '+30% turret, guard and HQ damage' },
+  { id: 'walls',      tier: 1, cost: 20, req: [], name: 'Reinforced Walls',  desc: '+40% wall HP on every side' },
   { id: 'rations',    tier: 2, cost: 40, req: ['hydro'],      name: 'Efficient Rations', desc: 'Survivors eat 30% less' },
   { id: 'press',      tier: 2, cost: 40, req: ['routes'],     name: 'Ammo Press',        desc: '+60% workshop output' },
-  { id: 'optics',     tier: 2, cost: 45, req: ['ballistics'], name: 'Night Optics',      desc: '+20% tower range' },
-  { id: 'autorepair', tier: 2, cost: 45, req: ['walls'],      name: 'Auto-Repair',       desc: 'Wall regenerates 1% per second by day' },
+  { id: 'optics',     tier: 2, cost: 45, req: ['ballistics'], name: 'Night Optics',      desc: '+20% turret range' },
+  { id: 'autorepair', tier: 2, cost: 45, req: ['walls'],      name: 'Auto-Repair',       desc: 'Walls regenerate 1% per second by day' },
   { id: 'medicine',   tier: 2, cost: 35, req: [],             name: 'Field Medicine',    desc: 'Rest 2x faster, tire 25% slower' },
   { id: 'signal',     tier: 3, cost: 80, req: ['medicine'],   name: 'Signal Boost',      desc: 'A free survivor arrives after each cleared wave' },
-  { id: 'incendiary', tier: 3, cost: 90, req: ['ballistics', 'press'], name: 'Incendiary Rounds', desc: '+60% dmg vs Brutes, tower shots splash' },
+  { id: 'incendiary', tier: 3, cost: 90, req: ['ballistics', 'press'], name: 'Incendiary Rounds', desc: '+60% dmg vs Brutes and Behemoths, Watchtower shots splash' },
   { id: 'offline',    tier: 3, cost: 70, req: ['routes'],     name: 'Offline Logistics', desc: 'Offline efficiency 50% to 80%' },
+  { id: 'fortress',   tier: 4, cost: 200, req: ['autorepair'],           name: 'Fortress Doctrine',     desc: '+50% wall HP, +3 armor on every side' },
+  { id: 'mechanized', tier: 4, cost: 220, req: ['offline', 'press'],     name: 'Mechanized Salvage',    desc: 'Scavengers +50%, Scavenger Posts produce 2x' },
+  { id: 'artillery',  tier: 4, cost: 250, req: ['optics', 'incendiary'], name: 'Artillery Doctrine',    desc: 'Turrets fire 25% faster and hit 25% harder' },
+  { id: 'biotech',    tier: 4, cost: 200, req: ['rations'],              name: 'Gene-Spliced Crops',    desc: '+50% Food production' },
+  { id: 'triage',     tier: 4, cost: 180, req: ['signal'],               name: 'Trauma Surgery',        desc: 'Injured survivors heal 3x faster, death chance halved' },
 ];
 const RSMAP = Object.fromEntries(RS.map(r => [r.id, r]));
 
+const PERKS = [
+  { id: 'prod',    name: 'Salvage Network',  max: 10, cost: l => 1 + l, desc: l => `+${10 * l}% all production` },
+  { id: 'dmg',     name: 'Veteran Arsenal',  max: 10, cost: l => 1 + l, desc: l => `+${8 * l}% all damage` },
+  { id: 'walls',   name: 'Prefab Walls',     max: 5,  cost: l => 1 + l, desc: l => `+${15 * l}% wall HP` },
+  { id: 'start',   name: 'Supply Cache',     max: 5,  cost: () => 2,    desc: l => `Start each sector with +${100 * l} Scrap, +${50 * l} Food, +${50 * l} Ammo` },
+  { id: 'caravan', name: 'Survivor Caravan', max: 3,  cost: l => 3 * (l + 1), desc: l => `Start each sector with +${l} survivor${l === 1 ? '' : 's'}` },
+  { id: 'watch',   name: 'Long Watch',       max: 4,  cost: l => 2 + l, desc: l => `Offline cap +${2 * l}h, offline efficiency +${5 * l}%` },
+  { id: 'notes',   name: 'Field Notes',      max: 1,  cost: () => 8,    desc: () => 'Start each sector with all Tier I research done' },
+];
+const PERKMAP = Object.fromEntries(PERKS.map(p => [p.id, p]));
+
+const MODS = {
+  none:  { name: 'Quiet Sector',     desc: 'No special conditions.' },
+  toxic: { name: 'Toxic Rain',       desc: 'Food production -20%.' },
+  rich:  { name: 'Scrap-Rich Ruins', desc: 'Scrap production +30%.' },
+  blood: { name: 'Blood Moon',       desc: 'Zombies move 20% faster, kill drops +50%.' },
+  iron:  { name: 'Ironclad Dead',    desc: 'Brutes appear from wave 3, wave Intel +25%.' },
+  long:  { name: 'Long Nights',      desc: 'Days are 25% shorter, wave rewards +30%.' },
+  grid:  { name: 'Old Power Grid',   desc: 'Power production +50%.' },
+  calm:  { name: 'Calm Sector',      desc: 'Zombies have 10% less HP, production -10%.' },
+};
+
 const NAMES = ['Mara', 'Theo', 'Juno', 'Ravi', 'Ines', 'Cole', 'Nadia', 'Booker', 'Yuki', 'Silas', 'Pia', 'Dante',
   'Odette', 'Ezra', 'Lena', 'Marcus', 'Wren', 'Hollis', 'Tamsin', 'Kofi', 'Rosa', 'Idris', 'Vera', 'Abel',
-  'Greer', 'Otto', 'Sana', 'Lucan', 'Fern', 'Bram'];
+  'Greer', 'Otto', 'Sana', 'Lucan', 'Fern', 'Bram', 'Cass', 'Mika', 'Noor', 'Rufus', 'Tove', 'Zane'];
 
+const tabSel = t => `.tab[data-tab="${t}"]`;
+const buildHL = t => tab !== 'build' ? tabSel('build') : `[data-act="build"][data-arg="${t}"]`;
 const GOALS = [
-  { text: 'Build a Scavenger Post (click Build below)', done: () => lv('scav') > 0, reward: { scrap: 15 } },
-  { text: 'Assign your idle survivor to Guard (Survivors tab)', done: () => roleCount('guard') > 0, reward: { ammo: 15 } },
-  { text: 'Build a Watchtower near the wall', done: () => lv('tower') > 0, reward: { scrap: 20 } },
-  { text: 'Survive the first horde', done: () => S.wave >= 2, reward: { food: 20 } },
-  { text: 'Build a Generator for Power', done: () => lv('gen') > 0, reward: { scrap: 25 } },
-  { text: 'Build a Radio Tower to gather Intel', done: () => lv('radio') > 0, reward: { intel: 10 } },
-  { text: 'Complete any research', done: () => Object.keys(S.research).length > 0, reward: { scrap: 30 } },
-  { text: 'Upgrade any building to level II', done: () => S.slots.some((b, i) => b && i !== HQ_SLOT && b.l >= 2), reward: { scrap: 30 } },
-  { text: 'Recruit a new survivor', done: () => S.survivors.length >= 4, reward: { food: 25 } },
-  { text: 'Upgrade the Command Post', done: () => hqL() >= 2, reward: { scrap: 60 } },
-  { text: 'Survive wave 5', done: () => S.wave >= 6, reward: { intel: 30 } },
-  { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 } },
+  { text: 'Build a Scavenger Post', done: () => lv('scav') > 0, reward: { scrap: 15 }, hl: () => buildHL('scav') },
+  { text: 'Assign your idle survivor to Guard', done: () => roleCount('guard') > 0, reward: { ammo: 15 },
+    hl: () => tab !== 'surv' ? tabSel('surv') : '[data-act="roleAdd"][data-arg="guard"]' },
+  { text: 'Build a Watchtower', done: () => lv('tower') > 0, reward: { scrap: 20 }, hl: () => buildHL('tower') },
+  { text: 'Survive the first horde (or trigger it early)', done: () => S.wave >= 2, reward: { food: 20 }, hl: () => S.phase === 'day' ? '#btnEarly' : null },
+  { text: 'Build a Generator for Power', done: () => lv('gen') > 0, reward: { scrap: 25 }, hl: () => buildHL('gen') },
+  { text: 'Build a Radio Tower to gather Intel', done: () => lv('radio') > 0, reward: { intel: 10 }, hl: () => buildHL('radio') },
+  { text: 'Complete any research', done: () => Object.keys(S.research).length > 0, reward: { scrap: 30 },
+    hl: () => tab !== 'research' ? tabSel('research') : '[data-act="research"]:not(:disabled)' },
+  { text: 'Select a building on the map and upgrade it to level II', done: () => S.slots.some((b, i) => b && i !== HQ_SLOT && b.l >= 2), reward: { scrap: 30 },
+    hl: () => (sel >= 0 && sel !== HQ_SLOT && S.slots[sel] && tab === 'build') ? '[data-act="upgrade"]' : '#cv',
+    slot: () => S.slots.findIndex((b, i) => b && i !== HQ_SLOT) },
+  { text: 'Recruit a new survivor', done: () => S.survivors.length >= 4 + perk('caravan'), reward: { food: 25 },
+    hl: () => tab !== 'surv' ? tabSel('surv') : '[data-act="recruit"]' },
+  { text: 'Select the Command Post and upgrade it', done: () => hqL() >= 2, reward: { scrap: 60 },
+    hl: () => (sel === HQ_SLOT && tab === 'build') ? '[data-act="upgrade"]' : '#cv', slot: () => HQ_SLOT },
+  { text: 'Build a Sniper Nest to counter armored zombies', done: () => lv('sniper') > 0, reward: { intel: 15 }, hl: () => buildHL('sniper') },
+  { text: 'Survive the boss night on wave 5', done: () => S.wave >= 6, reward: { intel: 30 }, hl: () => null },
+  { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 }, hl: () => null },
 ];
 
 // ---------------------------------------------------------------- utils
@@ -290,6 +396,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const f1 = n => (Math.round(n * 10) / 10).toString();
+const pick = a => a[Math.floor(Math.random() * a.length)];
 function fmt(n) {
   n = Math.floor(n + 1e-9);
   const a = Math.abs(n);
@@ -308,81 +415,114 @@ function fmtTime(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
   return h ? `${h}h ${m}m` : `${m}:${String(s).padStart(2, '0')}`;
 }
-function lerpAng(a, b, t) { let d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * t; }
+function lerpAng(a, b, t) { const d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + d * t; }
+function angDiff(a, b) { return Math.abs(((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function roman(n) { return ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n); }
 
 // ---------------------------------------------------------------- state
 let S;                          // persistent game state
 let Z = [], P = [], FX = [], TXT = [], T = {};   // transient sim objects
 let hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
 let night = { queue: [], timer: 0, interval: 1, total: 0 };
-let econ = null;                // last computed economy rates
+let econ = null;
 let sel = -1, hover = -1;
 let shake = 0, nightAmt = 0, breachFlash = 0;
-let ammoUsed = 0, ammoUseEMA = 0;
-let breachAnnounced = false;
+let ammoUsed = 0, ammoUseEMA = 0, histAcc = 0;
+let breachAnnounced = [false, false, false, false];
 let logLines = [];
 
 function newState(meta) {
+  const m = Object.assign({ sector: 1, beacons: 0, earned: 0, evacs: 0, bestWave: 0 }, meta || {});
+  m.perks = Object.assign({}, (meta && meta.perks) || {});
   const st = {
-    v: 1,
+    v: 2,
     res: { scrap: 80, food: 40, ammo: 60, power: 20, intel: 0 },
     slots: Array(25).fill(null),
-    survivors: [],
-    nextSid: 1,
-    research: {},
+    survivors: [], nextSid: 1, research: {},
     wave: 1, phase: 'day', dayTimer: 40, dayLen: 40, earlyBonus: 1,
-    wall: 200, hqHp: 300,
-    goal: 0,
-    stats: { kills: 0, wavesCleared: 0, overruns: 0, playTime: 0, early: 0 },
-    meta: Object.assign({ sector: 1, beacons: 0, evacs: 0, bestWave: 0 }, meta || {}),
-    sound: false,
-    savedAt: Date.now(),
+    walls: [0, 0, 0, 0], hqHp: 300,
+    goal: 0, hordeDir: -1, mod: 'none', hard: false, autoHorde: false, tutorial: true,
+    hist: { scrap: [], food: [], ammo: [], power: [], intel: [] },
+    stats: { kills: 0, wavesCleared: 0, overruns: 0, playTime: 0, early: 0, deaths: 0, bosses: 0 },
+    meta: m, sound: false, savedAt: Date.now(),
   };
   st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
   return st;
 }
-function makeSurvivor(role, name) {
+function makeSurvivor(role, name, trait) {
   const used = new Set(S.survivors.map(s => s.name));
   const pool = NAMES.filter(n => !used.has(n));
-  const s = { id: S.nextSid++, name: name || (pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'Survivor ' + S.nextSid), role: role || 'idle', energy: rand(0.75, 1) };
+  const s = {
+    id: S.nextSid++, name: name || (pool.length ? pick(pool) : 'Survivor ' + S.nextSid), role: role || 'idle',
+    energy: rand(0.75, 1), hp: 100, xp: {},
+    trait: trait !== undefined ? trait : (Math.random() < 0.7 ? pick(TRAIT_IDS) : null),
+  };
   initSurvivor(s);
   return s;
 }
 function initSurvivor(s) {
   s.x = CX + rand(-24, 24); s.y = CY + rand(28, 40);
   s.path = []; s.st = 'idle'; s.timer = 0; s.cool = rand(0, 1); s.anim = rand(0, 6); s.ang = 0; s.flash = 0;
-  s.spd = 44; s.rt = null;
+  s.spd = 44; s.rt = null; s.hurtT = 0;
+  if (!s.xp) s.xp = {};
+  if (!(s.hp > 0)) s.hp = 100;
 }
 
 // ---------------------------------------------------------------- derived stats
 function lv(t) { let n = 0; for (const b of S.slots) if (b && b.t === t) n += b.l; return n; }
 function hqL() { return S.slots[HQ_SLOT].l; }
 function has(r) { return !!S.research[r]; }
+function perk(id) { return (S.meta.perks && S.meta.perks[id]) || 0; }
 function roleCount(r) { return S.survivors.filter(s => s.role === r).length; }
-function prodMult() { return 1 + 0.1 * S.meta.beacons; }
-function dmgMult() { return (1 + 0.05 * S.meta.beacons) * (has('ballistics') ? 1.3 : 1); }
+function prodMult() { return (1 + 0.1 * perk('prod')) * (S.mod === 'calm' ? 0.9 : 1); }
+function dmgMult() { return (1 + 0.08 * perk('dmg')) * (has('ballistics') ? 1.3 : 1); }
 function caps() {
-  const m = (1 + 0.6 * lv('store')) * (1 + 0.5 * (hqL() - 1));
+  const m = (1 + 0.6 * lv('store')) * Math.pow(1.4, hqL() - 1);
   return { scrap: 300 * m, food: 200 * m, ammo: 150 * m, power: 100 * m, intel: 200 * m };
 }
-function wallMax() { return (200 + 150 * lv('barr') + 100 * (hqL() - 1)) * (has('walls') ? 1.4 : 1); }
+// wall: four independent sides (0 N, 1 E, 2 S, 3 W)
+const SLOT_SIDES = [];
+for (let i = 0; i < 25; i++) {
+  const r = Math.floor(i / GRID), c = i % GRID;
+  const x = GX + c * CELL + CELL / 2, y = GY + r * CELL + CELL / 2;
+  const d = [y - WALL.y0, WALL.x1 - x, WALL.y1 - y, x - WALL.x0], mn = Math.min(...d);
+  SLOT_SIDES.push([0, 1, 2, 3].filter(k => d[k] <= mn + 0.5));
+}
+function barrSide(k) {
+  let n = 0;
+  S.slots.forEach((b, i) => { if (b && b.t === 'barr' && SLOT_SIDES[i].includes(k)) n += b.l * (SLOT_SIDES[i].length === 1 ? 1 : 0.75); });
+  return n;
+}
+function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')); }
+function sideMax(k) { return (120 + 60 * (hqL() - 1) + 150 * barrSide(k)) * wallMult(); }
+function sideArmor(k) { return barrSide(k) + (has('fortress') ? 3 : 0); }
+function wallRatio(k) { return clamp(S.walls[k] / sideMax(k), 0, 1); }
+function minWallRatio() { return Math.min(wallRatio(0), wallRatio(1), wallRatio(2), wallRatio(3)); }
 function hqMax() { return 300 * hqL(); }
 function popCap() { return 4 + 2 * (hqL() - 1) + 3 * lv('shelter'); }
-function maxLevel(t) { return t === 'hq' ? 5 : Math.min(5, hqL() + 1); }
-function towerDmg(l) { return 9 * Math.pow(1.5, l - 1) * dmgMult(); }
-function towerRange(l) { return (180 + 15 * (l - 1)) * (has('optics') ? 1.2 : 1); }
-function hqDmg() { return 6 * Math.pow(1.5, hqL() - 1) * dmgMult(); }
-function hqRange() { return 265 + 20 * (hqL() - 1); }
-function waveHpMult(n) { n = n || S.wave; return Math.pow(1.13, n - 1) * (1 + 0.12 * (S.meta.sector - 1)); }
+function maxLevel(t) { return t === 'hq' ? HQ_MAX : Math.min(B_MAX, hqL() + 1); }
+function isTurret(t) { return !!TURRET[t]; }
+function towerDmg(t, l) { const d = TURRET[t]; return d.dmg * Math.pow(d.g, l - 1) * dmgMult() * (has('artillery') ? 1.25 : 1); }
+function towerRange(t, l) { const d = TURRET[t]; return (d.rng + d.rg * (l - 1)) * (has('optics') ? 1.2 : 1); }
+function hqDmg() { return 6 * Math.pow(1.45, hqL() - 1) * dmgMult(); }
+function hqRange() { return Math.min(340, 265 + 15 * (hqL() - 1)); }
+function waveHpMult(n) {
+  n = n || S.wave;
+  return Math.pow(1.13, n - 1) * Math.pow(1.05, Math.max(0, n - 8)) * (1 + 0.12 * (S.meta.sector - 1))
+    * (S.hard ? 1.6 : 1) * (S.mod === 'calm' ? 0.9 : 1);
+}
 function zDmgScale() { return Math.pow(waveHpMult(), 0.6); }
-function restRate() { const sh = lv('shelter'); return (1 + 0.5 * sh) / 20 * (has('medicine') ? 2 : 1); }
+function restRate() { return (1 + 0.5 * Math.min(lv('shelter'), 6)) / 20 * (has('medicine') ? 2 : 1); }
 function recruitCost() { return { food: Math.ceil(20 * Math.pow(1.4, Math.max(0, S.survivors.length - 3)) * Math.pow(0.92, lv('radio'))) }; }
+function dayLength(n) { return (n === 1 ? 40 : Math.min(60, 35 + 5 * n)) * (S.mod === 'long' ? 0.75 : 1); }
+function offlineCap() { return (8 + 2 * perk('watch')) * 3600; }
+function offlineEff() { return (has('offline') ? 0.8 : 0.5) + 0.05 * perk('watch'); }
 function buildCost(t, l) {
   if (t === 'hq') {
-    const c = { scrap: Math.ceil(150 * Math.pow(2.4, l - 1)) };
-    if (l >= 2) { c.food = Math.ceil(50 * Math.pow(2, l - 2)); c.power = Math.ceil(30 * Math.pow(2, l - 2)); }
+    const c = { scrap: Math.ceil(150 * Math.pow(2.2, l - 1)) };
+    if (l >= 2) { c.food = Math.ceil(50 * Math.pow(2, l - 2)); c.power = Math.ceil(30 * Math.pow(1.9, l - 2)); }
     return c;
   }
   const c = {}, m = Math.pow(1.65, l);
@@ -400,31 +540,72 @@ function gain(c) { const cp = caps(); for (const k in c) S.res[k] = clamp(S.res[
 function costStr(c) { return Object.keys(c).map(k => `<span class="cost" data-r="${k}" data-a="${c[k]}" style="color:${RI[k].c}">${RI[k].ico} ${fmt(c[k])}</span>`).join(''); }
 function slotC(i) { const r = Math.floor(i / GRID), c = i % GRID; return { x: GX + c * CELL + CELL / 2, y: GY + r * CELL + CELL / 2 }; }
 function isInside(x, y) { return x > WALL.x0 && x < WALL.x1 && y > WALL.y0 && y < WALL.y1; }
-function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10) : 0; }
+function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10 * (S.hard ? 1.75 : 1)) : 0; }
+function jobLv(s, r) { return Math.min(10, Math.floor(Math.sqrt((s.xp[r] || 0) / 30))); }
+function traitMult(s, r) {
+  const t = s.trait;
+  if (r === 'scav') return t === 'scrounger' ? 1.5 : 1;
+  if (r === 'farm') return t === 'green' ? 1.5 : 1;
+  if (r === 'guard') return t === 'sharp' ? 1.6 : t === 'coward' ? 0.6 : 1;
+  if (r === 'repair') return t === 'hands' ? 1.6 : 1;
+  return 1;
+}
+function workMult(s, r) { r = r || s.role; return (1 + 0.08 * jobLv(s, r)) * traitMult(s, r); }
+// capture max-HP growth (wall sides + HQ) from an action and add it to current HP
+function withMaxDelta(fn) {
+  const before = [0, 1, 2, 3].map(sideMax), hb = hqMax();
+  fn();
+  for (let k = 0; k < 4; k++) S.walls[k] = clamp(S.walls[k] + Math.max(0, sideMax(k) - before[k]), 0, sideMax(k));
+  S.hqHp = clamp(S.hqHp + Math.max(0, hqMax() - hb), 1, hqMax());
+}
 
 // ---------------------------------------------------------------- economy (pure; shared by live + offline)
 function liveWorkers() {
-  const w = { scav: 0, farm: 0 };
-  for (const s of S.survivors) if (WORK_ST[s.st]) { if (s.role === 'scav') w.scav++; else if (s.role === 'farm') w.farm++; }
+  const w = { scav: 0, farm: 0, nScav: 0, nFarm: 0 };
+  for (const s of S.survivors) if (WORK_ST[s.st]) {
+    if (s.role === 'scav') { w.scav += workMult(s); w.nScav++; }
+    else if (s.role === 'farm') { w.farm += workMult(s); w.nFarm++; }
+  }
   return w;
 }
-function offlineWorkers() { return { scav: roleCount('scav') * 0.85, farm: roleCount('farm') * 0.85 }; }
+function offlineWorkers() {
+  const w = { scav: 0, farm: 0, nScav: 0, nFarm: 0 };
+  for (const s of S.survivors) {
+    if (s.role === 'scav') { w.scav += workMult(s) * 0.85; w.nScav++; }
+    else if (s.role === 'farm') { w.farm += workMult(s) * 0.85; w.nFarm++; }
+  }
+  return w;
+}
 function computeRates(w) {
   const pm = prodMult(), hl = hqL();
-  const sv = lv('scav'), fm = lv('farm'), gn = lv('gen'), sh = lv('shop'), tw = lv('tower'), rd = lv('radio');
-  const pProd = (hl * 0.5 + gn * 2) * pm;
-  const pCons = fm * 0.3 + sh * 0.5 + tw * 0.2 + rd * 0.6;
+  const sv = lv('scav'), fm = lv('farm'), gn = lv('gen'), sh = lv('shop'), rd = lv('radio');
+  const pMul = pm * (S.mod === 'grid' ? 1.5 : 1);
+  const pHQ = hl * 0.5 * pMul, pGen = gn * 2 * pMul, pProd = pHQ + pGen;
+  const consList = []; let pCons = 0;
+  for (const t in BD) { const c = BD[t].pw * lv(t); if (c > 0) { consList.push([BD[t].name, -c]); pCons += c; } }
   const pNet = pProd - pCons;
   const pe = (S.res.power <= 0.01 && pNet < 0) ? (pCons > 0 ? pProd / pCons : 1) : 1;
-  const foodProd = (fm * 0.5 * pe + w.farm * 0.7 * (1 + 0.25 * fm)) * (has('hydro') ? 1.3 : 1) * pm;
+  const fMul = (has('hydro') ? 1.3 : 1) * (has('biotech') ? 1.5 : 1) * pm * (S.mod === 'toxic' ? 0.8 : 1);
+  const fFarm = fm * 0.5 * pe * fMul, fWork = w.farm * 0.7 * (1 + 0.25 * fm) * fMul;
   const foodCons = S.survivors.length * 0.15 * (has('rations') ? 0.7 : 1);
-  const fNet = foodProd - foodCons;
+  const fNet = fFarm + fWork - foodCons;
   const starving = S.res.food <= 0.01 && fNet < 0;
   const se = starving ? 0.5 : 1;
-  const scrapProd = (hl * 1 + sv * 0.6 + w.scav * 1.0 * (1 + 0.25 * sv) * se) * (has('routes') ? 1.3 : 1) * pm;
-  const ammoRate = sh * 1.0 * pe * (has('press') ? 1.6 : 1) * pm;
+  const sMul = (has('routes') ? 1.3 : 1) * pm * (S.mod === 'rich' ? 1.3 : 1);
+  const sHQ = hl * sMul, sPost = sv * 0.6 * sMul * (has('mechanized') ? 2 : 1);
+  const sWork = w.scav * (1 + 0.25 * sv) * se * sMul * (has('mechanized') ? 1.5 : 1);
+  const ammoRate = sh * pe * (has('press') ? 1.6 : 1) * pm;
   const intel = rd * 0.4 * pe * pm;
-  return { scrapProd, ammoRate, food: fNet, foodProd, foodCons, power: pNet, pProd, pCons, intel, pe, starving };
+  return {
+    scrapProd: sHQ + sPost + sWork, ammoRate, food: fNet, power: pNet, intel, pe, starving,
+    br: {
+      scrap: [['Command Post', sHQ], ['Scavenger Posts', sPost], [`Scavengers (${w.nScav} working)`, sWork]],
+      food: [['Farms', fFarm], [`Farmers (${w.nFarm} working)`, fWork], [`${S.survivors.length} survivors eating`, -foodCons]],
+      power: [['Command Post', pHQ], ['Generators', pGen], ...consList],
+      ammo: [['Ammo Workshop', ammoRate]],
+      intel: [['Radio Towers', intel]],
+    },
+  };
 }
 function econStep(dt, w) {
   const r = computeRates(w), c = caps(), R = S.res;
@@ -445,12 +626,15 @@ function simulateOffline(sec, eff) {
 
 // ---------------------------------------------------------------- survivors AI
 const GATES = [
-  { x: CX, y: WALL.y0, nx: 0, ny: -1 }, { x: CX, y: WALL.y1, nx: 0, ny: 1 },
-  { x: WALL.x0, y: CY, nx: -1, ny: 0 }, { x: WALL.x1, y: CY, nx: 1, ny: 0 },
+  { x: CX, y: WALL.y0, nx: 0, ny: -1 }, { x: WALL.x1, y: CY, nx: 1, ny: 0 },
+  { x: CX, y: WALL.y1, nx: 0, ny: 1 }, { x: WALL.x0, y: CY, nx: -1, ny: 0 },
 ];
-function gateFor(x, y) {
+function sideOf(x, y) {
   const dx = (x - CX) / (WALL.x1 - WALL.x0), dy = (y - CY) / (WALL.y1 - WALL.y0);
-  const g = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? GATES[2] : GATES[3]) : (dy < 0 ? GATES[0] : GATES[1]);
+  return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 3 : 1) : (dy < 0 ? 0 : 2);
+}
+function gateFor(x, y) {
+  const g = GATES[sideOf(x, y)];
   return { in: { x: g.x - g.nx * 16, y: g.y - g.ny * 16 }, out: { x: g.x + g.nx * 16, y: g.y + g.ny * 16 } };
 }
 function pathTo(s, x, y) {
@@ -468,19 +652,28 @@ function moveAlong(s, dt) {
   return false;
 }
 function nearHQ() { const a = rand(0, TAU), r = rand(36, 60); return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r }; }
+function sidePoint(k, t, inset) {
+  const { x0, y0, x1, y1 } = WALL;
+  if (k === 0) return { x: x0 + t * (x1 - x0), y: y0 + inset };
+  if (k === 1) return { x: x1 - inset, y: y0 + t * (y1 - y0) };
+  if (k === 2) return { x: x0 + t * (x1 - x0), y: y1 - inset };
+  return { x: x0 + inset, y: y0 + t * (y1 - y0) };
+}
 function perimPoint(t, inset) {
-  const x0 = WALL.x0 + inset, y0 = WALL.y0 + inset, x1 = WALL.x1 - inset, y1 = WALL.y1 - inset;
-  const w = x1 - x0, h = y1 - y0, per = 2 * (w + h);
-  let d = (((t % 1) + 1) % 1) * per;
-  if (d < w) return { x: x0 + d, y: y0 }; d -= w;
-  if (d < h) return { x: x1, y: y0 + d }; d -= h;
-  if (d < w) return { x: x1 - d, y: y1 }; d -= w;
-  return { x: x0, y: y1 - d };
+  t = ((t % 1) + 1) % 1;
+  const k = Math.floor(t * 4), u = t * 4 - k;
+  return sidePoint(k, k === 2 || k === 3 ? 1 - u : u, inset);
 }
 function guardPost(s) {
-  const gs = S.survivors.filter(q => q.role === 'guard');
-  const i = Math.max(0, gs.indexOf(s));
-  return perimPoint((i + 0.5) / gs.length + 0.125, 9);
+  const gs = S.survivors.filter(q => q.role === 'guard' && q.st !== 'toHeal' && q.st !== 'heal');
+  const i = Math.max(0, gs.indexOf(s)), n = Math.max(1, gs.length);
+  const dir = S.hordeDir;
+  if (dir >= 0 && S.phase === 'night') {        // concentrate 60% of guards on the threatened side
+    const focus = Math.max(1, Math.ceil(n * 0.6));
+    if (i < focus) return sidePoint(dir, (i + 0.5) / focus * 0.8 + 0.1, 9);
+    return perimPoint((i - focus + 0.5) / Math.max(1, n - focus) + 0.125, 9);
+  }
+  return perimPoint((i + 0.5) / n + 0.125, 9);
 }
 function refreshGuards() {
   for (const s of S.survivors) if (s.role === 'guard' && (s.st === 'guard' || s.st === 'toPost')) {
@@ -492,7 +685,7 @@ function startScav(s) {
   do {
     const a = rand(0, TAU), r = rand(210, 300);
     x = clamp(CX + Math.cos(a) * r * 1.35, 24, W - 24);
-    y = clamp(CY + Math.sin(a) * r, 64, H - 24);
+    y = clamp(CY + Math.sin(a) * r, 24, H - 24);
   } while (isInside(x - 20, y - 20) && isInside(x + 20, y + 20) && ++tries < 20);
   s.st = 'scavOut'; pathTo(s, x, y);
 }
@@ -500,28 +693,31 @@ function goFarm(s) {
   const farms = [];
   S.slots.forEach((b, i) => { if (b && b.t === 'farm') farms.push(i); });
   let p;
-  if (farms.length) { const c = slotC(farms[Math.floor(Math.random() * farms.length)]); p = { x: c.x + rand(-15, 15), y: c.y + rand(-12, 16) }; }
+  if (farms.length) { const c = slotC(pick(farms)); p = { x: c.x + rand(-15, 15), y: c.y + rand(-12, 16) }; }
   else p = { x: CX + rand(-24, 24), y: CY + rand(34, 42) };
   s.st = 'toFarm'; pathTo(s, p.x, p.y);
 }
 function chooseRepair(s) {
-  if (S.hqHp < hqMax() - 0.5) { s.st = 'toRepair'; s.rt = 'hq'; const p = nearHQ(); pathTo(s, p.x, p.y); }
-  else if (S.wall < wallMax() - 0.5) { s.st = 'toRepair'; s.rt = 'wall'; const p = perimPoint(Math.random(), 9); pathTo(s, p.x, p.y); }
+  let worst = -1, wr = 0.999;
+  for (let k = 0; k < 4; k++) { const r = wallRatio(k); if (r < wr) { wr = r; worst = k; } }
+  const hr = S.hqHp / hqMax();
+  if (hr < 0.999 && (worst < 0 || hr < wr)) { s.st = 'toRepair'; s.rt = 'hq'; const p = nearHQ(); pathTo(s, p.x, p.y); }
+  else if (worst >= 0) { s.st = 'toRepair'; s.rt = worst; const p = sidePoint(worst, rand(0.12, 0.88), 9); pathTo(s, p.x, p.y); }
   else { s.st = 'standby'; s.timer = 3; const p = nearHQ(); pathTo(s, p.x, p.y); }
 }
-function goRest(s) {
+function restSpot(s) {
   const sh = [];
   S.slots.forEach((b, i) => { if (b && b.t === 'shelter') sh.push(i); });
-  let p;
-  if (sh.length) {
-    let best = sh[0], bd = 1e9;
-    for (const i of sh) { const c = slotC(i), d = dist(c.x, c.y, s.x, s.y); if (d < bd) { bd = d; best = i; } }
-    const c = slotC(best); p = { x: c.x + rand(-12, 12), y: c.y + rand(-8, 14) };
-  } else p = nearHQ();
-  s.st = 'toRest'; pathTo(s, p.x, p.y);
+  if (!sh.length) return nearHQ();
+  let best = sh[0], bd = 1e9;
+  for (const i of sh) { const c = slotC(i), d = dist(c.x, c.y, s.x, s.y); if (d < bd) { bd = d; best = i; } }
+  const c = slotC(best); return { x: c.x + rand(-12, 12), y: c.y + rand(-8, 14) };
 }
+function goRest(s) { const p = restSpot(s); s.st = 'toRest'; pathTo(s, p.x, p.y); }
+function goHeal(s) { const p = restSpot(s); s.st = 'toHeal'; pathTo(s, p.x, p.y); if (s.role === 'guard') refreshGuards(); }
 function assign(s) {
   s.path = []; s.timer = 0;
+  if (s.hp < 35) return goHeal(s);
   switch (s.role) {
     case 'scav':
       if (S.phase === 'night') { s.st = 'shelter'; const p = nearHQ(); pathTo(s, p.x, p.y); }
@@ -533,13 +729,41 @@ function assign(s) {
     default: { s.st = 'idle'; s.timer = rand(1, 3); const p = nearHQ(); pathTo(s, p.x, p.y); }
   }
 }
+function addXp(s, r, amt) {
+  const before = jobLv(s, r);
+  s.xp[r] = (s.xp[r] || 0) + amt;
+  const after = jobLv(s, r);
+  if (after > before) { addText(s.x, s.y - 20, `${ROLES[r].name} Lv ${after}!`, '#f2c14e'); log(`${s.name} reached ${ROLES[r].name} level ${after}.`, 'good'); }
+}
+function hurtSurvivor(s, amt) {
+  if (s.trait === 'coward' || s.dead) return;
+  s.hp -= amt * (s.trait === 'tough' ? 0.5 : 1);
+  s.hurtT = 0.15;
+  if (s.hp <= 0) {
+    const deathChance = has('triage') ? 0.25 : 0.5;
+    if (S.survivors.length > 1 && Math.random() < deathChance) return killSurvivor(s);
+    s.hp = 5;
+  }
+  if (s.hp < 35 && s.st !== 'toHeal' && s.st !== 'heal') { goHeal(s); log(`${s.name} was injured and is falling back to recover.`, 'warn'); }
+}
+function killSurvivor(s) {
+  s.dead = true;
+  S.survivors = S.survivors.filter(q => q !== s);
+  S.stats.deaths++;
+  for (let i = 0; i < 14; i++) { const a = rand(0, TAU), v = rand(15, 60); FX.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.7, max: 0.7, col: '#b33', sz: 2.5 }); }
+  toast(`${s.name} was killed.`, 'warn'); log(`${s.name} (${ROLES[s.role].name}) died defending the compound.`, 'warn');
+  if (s.role === 'guard') refreshGuards();
+}
 function updSurvivor(s, dt) {
   const se = econ.starving ? 0.5 : 1;
-  s.anim += dt; s.flash = Math.max(0, s.flash - dt);
-  if (WORK_ST[s.st]) s.energy -= dt / 90 * (has('medicine') ? 0.75 : 1);
-  else if (s.st !== 'rest' && s.st !== 'toRest') s.energy = Math.min(1, s.energy + dt / 90);
+  s.anim += dt; s.flash = Math.max(0, s.flash - dt); s.hurtT = Math.max(0, s.hurtT - dt);
+  if (WORK_ST[s.st]) {
+    s.energy -= dt / 90 * (has('medicine') ? 0.75 : 1) * (s.trait === 'tireless' ? 0.6 : 1);
+    addXp(s, s.role, s.role === 'guard' && S.phase === 'day' ? dt * 0.3 : dt);
+  } else if (s.st !== 'rest' && s.st !== 'toRest') s.energy = Math.min(1, s.energy + dt / 90);
   if (WORK_ST[s.st] && s.energy < (S.phase === 'night' && s.role === 'guard' ? 0.03 : 0.15)) goRest(s);
   s.spd = s.role === 'scav' ? 50 : 44;
+  if (s.st === 'toHeal') s.spd = 28;
   const arrived = moveAlong(s, dt);
   switch (s.st) {
     case 'idle':
@@ -558,9 +782,9 @@ function updSurvivor(s, dt) {
     case 'guard': guardAct(s, dt, se); break;
     case 'toRepair': if (arrived) s.st = 'repair'; break;
     case 'repair': {
-      const amt = 4 * se * dt;
+      const amt = 4 * se * workMult(s) * dt;
       if (s.rt === 'hq') { S.hqHp = Math.min(hqMax(), S.hqHp + amt); if (S.hqHp >= hqMax() - 0.01) chooseRepair(s); }
-      else { S.wall = Math.min(wallMax(), S.wall + amt); if (S.wall >= wallMax() - 0.01) chooseRepair(s); }
+      else { const k = s.rt; S.walls[k] = Math.min(sideMax(k), S.walls[k] + amt); if (S.walls[k] >= sideMax(k) - 0.01) chooseRepair(s); }
       if (Math.random() < dt * 5) sparks(s.x + rand(-4, 4), s.y - 4, '#ffe066', 3);
       break;
     }
@@ -570,6 +794,12 @@ function updSurvivor(s, dt) {
       s.energy += dt * restRate();
       if (s.energy >= 1) { s.energy = 1; assign(s); }
       break;
+    case 'toHeal': if (arrived) s.st = 'heal'; break;
+    case 'heal':
+      s.hp += dt * (100 / 60) * (has('triage') ? 3 : 1) * (lv('shelter') ? 1.5 : 1);
+      s.energy = Math.min(1, s.energy + dt * restRate());
+      if (s.hp >= 100) { s.hp = 100; assign(s); if (s.role === 'guard') refreshGuards(); }
+      break;
   }
 }
 function guardAct(s, dt, se) {
@@ -578,42 +808,52 @@ function guardAct(s, dt, se) {
   const t = nearestZombie(s.x, s.y, 140);
   if (!t) { s.cool = 0.2; return; }
   s.ang = Math.atan2(t.y - s.y, t.x - s.x);
+  const dmg = 5 * dmgMult() * se * workMult(s, 'guard');
   if (S.res.ammo >= 1) {
     S.res.ammo -= 1; ammoUsed += 1;
-    fire(s.x, s.y, t, 5 * dmgMult() * se, '#a9d4ff', 0);
+    fire(s.x, s.y, t, dmg, '#a9d4ff', 0, false, s);
     s.cool = 1; s.flash = 0.08; sfx('shot2');
   } else if (dist(s.x, s.y, t.x, t.y) < 38) {
-    hitZ(t, 2 * dmgMult() * se); s.cool = 1; s.flash = 0.08;
+    hitZ(t, dmg * 0.4); s.cool = 1; s.flash = 0.08; addXp(s, 'guard', 1);
   } else s.cool = 0.25;
 }
 
 // ---------------------------------------------------------------- zombies & combat
 function waveList(n) {
-  const k = S.meta.sector, L = [];
-  const sh = Math.floor(3 + 1.5 * n) + (k - 1);
+  const k = S.meta.sector, L = [], cm = S.hard ? 1.4 : 1;
+  const sh = Math.floor((3 + 1.5 * n + (k - 1)) * cm);
   for (let i = 0; i < sh; i++) L.push('shambler');
-  if (n >= 3) for (let i = 0; i < Math.floor((n - 1) / 2); i++) L.push('runner');
-  if (n >= 7) for (let i = 0; i < Math.floor((n - 5) / 3); i++) L.push('bloater');
+  if (n >= 3) for (let i = 0; i < Math.floor((n - 1) / 2 * cm); i++) L.push('runner');
+  if (n >= 7) for (let i = 0; i < Math.floor((n - 5) / 3 * cm); i++) L.push('bloater');
   shuffle(L);
   let br = 0;
-  if (n % 5 === 0) br += 1 + Math.floor(n / 10);
   if (n >= 9) br += Math.floor((n - 5) / 4);
-  for (let i = 0; i < br; i++) L.push('brute');   // brutes lead the rear
+  if (S.mod === 'iron' && n >= 3) br += Math.floor((n - 1) / 3);
+  if (n % 5 === 0) br += Math.floor(n / 10);
+  for (let i = 0; i < Math.round(br * cm); i++) L.push('brute');
+  if (n % 5 === 0) for (let i = 0; i < 1 + Math.floor(n / 20); i++) L.push('behemoth');   // boss night
   return L;
 }
+function waveCounts(n) { const c = {}; for (const t of waveList(n)) c[t] = (c[t] || 0) + 1; return c; }
+function rollHordeDir() { S.hordeDir = S.wave < 3 ? -1 : (Math.random() < 0.75 ? Math.floor(Math.random() * 4) : -1); }
 function spawnZombie(type) {
   const d = ZT[type], m = waveHpMult();
-  const a = Math.random() * TAU;
+  let a = Math.random() * TAU;
+  if (S.hordeDir >= 0 && (d.boss || Math.random() < 0.75)) a = SIDE_ANG[S.hordeDir] + rand(-0.6, 0.6);
   const ca = Math.abs(Math.cos(a)) || 1e-6, sa = Math.abs(Math.sin(a)) || 1e-6;
   const k = Math.min((W / 2 + 18) / ca, (H / 2 + 18) / sa);
   Z.push({
     type, x: CX + Math.cos(a) * k, y: CY + Math.sin(a) * k, hp: d.hp * m, max: d.hp * m,
-    spd: d.spd * rand(0.9, 1.12), r: d.r, st: 'walk', inside: false,
+    spd: d.spd * rand(0.9, 1.12) * (S.mod === 'blood' ? 1.2 : 1), r: d.r, st: 'walk', inside: false, side: -1,
     tx: CX + rand(-110, 110), ty: CY + rand(-110, 110), wob: rand(0, 6), hit: 0, atk: 0, dead: false,
   });
+  if (d.boss) { toast(`A ${d.name} approaches from the ${SIDE_NAME[sideOf(Z[Z.length - 1].x, Z[Z.length - 1].y)]}!`, 'warn'); sfx('horn'); }
 }
 function touchingWall(z) {
   return z.x > WALL.x0 - z.r - 3 && z.x < WALL.x1 + z.r + 3 && z.y > WALL.y0 - z.r - 3 && z.y < WALL.y1 + z.r + 3;
+}
+function hurtNear(x, y, r, amt) {
+  for (const s of S.survivors.slice()) if (!s.dead && dist(s.x, s.y, x, y) < r) hurtSurvivor(s, amt);
 }
 function updZombie(z, dt) {
   const d = ZT[z.type], sc = zDmgScale();
@@ -624,22 +864,27 @@ function updZombie(z, dt) {
     const dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);
     if (z.inside && dd < 30 + z.r) { if (d.burst) return explode(z, 'hq'); z.st = 'hq'; return; }
     if (!z.inside && touchingWall(z)) {
-      if (S.wall > 0) { if (d.burst) return explode(z, 'wall'); z.st = 'wall'; return; }
+      z.side = sideOf(z.x, z.y);
+      if (S.walls[z.side] > 0) { if (d.burst) return explode(z, z.side); z.st = 'wall'; return; }
       z.inside = true;
     }
+    if (z.inside && d.dps) hurtNear(z.x, z.y, 16, d.dps * sc * 0.4 * dt);
     if (dd > 1) { z.x += dx / dd * z.spd * dt; z.y += dy / dd * z.spd * dt; }
   } else if (z.st === 'wall') {
-    if (S.wall <= 0) { z.st = 'walk'; z.inside = true; return; }
-    const dps = Math.max(d.dps * 0.25, d.dps - 0.5 * lv('barr')) * sc;
-    S.wall = Math.max(0, S.wall - dps * dt);
+    const k = z.side;
+    if (S.walls[k] <= 0) { z.st = 'walk'; z.inside = true; return; }
+    const dps = Math.max(d.dps * 0.25, d.dps - 0.5 * sideArmor(k)) * sc;
+    S.walls[k] = Math.max(0, S.walls[k] - dps * dt);
+    hurtNear(z.x, z.y, 24, d.dps * sc * 0.12 * dt);
     z.atk += dt;
-    if (z.atk > 0.7) { z.atk = 0; dust(z.x, z.y); if (d.dps > 10) shake = Math.max(shake, 2.5); sfx('thud'); }
-    if (S.wall <= 0 && !breachAnnounced) {
-      breachAnnounced = true;
-      toast('The wall is BREACHED! Defend the HQ!', 'warn'); log('Wall breached!', 'warn'); sfx('alarm');
+    if (z.atk > 0.7) { z.atk = 0; dust(z.x, z.y); if (d.dps > 10) shake = Math.max(shake, d.boss ? 4 : 2.5); sfx('thud'); }
+    if (S.walls[k] <= 0 && !breachAnnounced[k]) {
+      breachAnnounced[k] = true;
+      toast(`The ${SIDE_NAME[k]} wall is BREACHED!`, 'warn'); log(`${SIDE_NAME[k][0].toUpperCase() + SIDE_NAME[k].slice(1)} wall breached!`, 'warn'); sfx('alarm');
     }
   } else if (z.st === 'hq') {
     S.hqHp -= d.dps * sc * dt;
+    hurtNear(z.x, z.y, 30, d.dps * sc * 0.3 * dt);
     breachFlash = 1;
     z.atk += dt;
     if (z.atk > 0.6) { z.atk = 0; dust(z.x, z.y); }
@@ -648,8 +893,9 @@ function updZombie(z, dt) {
 }
 function explode(z, target) {
   const dmg = ZT[z.type].burst * Math.sqrt(waveHpMult());
-  if (target === 'wall') S.wall = Math.max(0, S.wall - dmg);
-  else { S.hqHp -= dmg; breachFlash = 1; }
+  if (target === 'hq') { S.hqHp -= dmg; breachFlash = 1; }
+  else S.walls[target] = Math.max(0, S.walls[target] - dmg);
+  hurtNear(z.x, z.y, 45, 45);
   z.dead = true;
   for (let i = 0; i < 26; i++) {
     const a = rand(0, TAU), v = rand(30, 140);
@@ -664,17 +910,34 @@ function nearestZombie(x, y, r) {
   for (const z of Z) { if (z.dead) continue; const d = dist(x, y, z.x, z.y) - z.r; if (d < bd) { bd = d; best = z; } }
   return best;
 }
-function fire(x, y, t, dmg, col, splash) {
-  P.push({ x, y, px: x, py: y, t, tx: t.x, ty: t.y, dmg, col, splash, spd: 560, done: false });
+function toughestZombie(x, y, r) {
+  let best = null;
+  for (const z of Z) { if (z.dead || dist(x, y, z.x, z.y) - z.r > r) continue; if (!best || z.hp > best.hp) best = z; }
+  return best;
+}
+function fire(x, y, t, dmg, col, splash, pierce, owner) {
+  P.push({ x, y, px: x, py: y, t, tx: t.x, ty: t.y, dmg, col, splash, pierce, owner, spd: pierce ? 1400 : 560, done: false });
   FX.push({ x, y, vx: 0, vy: 0, life: 0.06, max: 0.06, col: '#fff3c4', sz: 4 });
 }
+function firePellet(x, y, ang, dmg, range) {
+  P.push({ pellet: true, x, y, px: x, py: y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, left: range, dmg, col: '#ffc37a', done: false });
+}
 function updProjectile(p, dt) {
-  if (p.t && !p.t.dead) { p.tx = p.t.x; p.ty = p.t.y; }
   p.px = p.x; p.py = p.y;
+  if (p.pellet) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.left -= 520 * dt;
+    for (const z of Z) if (!z.dead && dist(z.x, z.y, p.x, p.y) < z.r + 3) { hitZ(z, p.dmg); p.done = true; return; }
+    if (p.left <= 0) p.done = true;
+    return;
+  }
+  if (p.t && !p.t.dead) { p.tx = p.t.x; p.ty = p.t.y; }
   const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), sp = p.spd * dt;
   if (d <= sp + 2) {
     p.done = true;
-    if (p.t && !p.t.dead) hitZ(p.t, p.dmg);
+    if (p.t && !p.t.dead) {
+      const killed = hitZ(p.t, p.dmg, p.pierce ? { pierce: true } : null);
+      if (p.owner && !p.owner.dead) addXp(p.owner, 'guard', killed ? 4 : 1);
+    }
     if (p.splash) {
       for (const z of Z) if (z !== p.t && !z.dead && dist(z.x, z.y, p.tx, p.ty) < p.splash) hitZ(z, p.dmg * 0.4);
       for (let i = 0; i < 6; i++) { const a = rand(0, TAU), v = rand(20, 70); FX.push({ x: p.tx, y: p.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4, max: 0.4, col: i % 2 ? '#ff9d3c' : '#ffd36b', sz: 2.5 }); }
@@ -683,47 +946,73 @@ function updProjectile(p, dt) {
   }
   p.x += dx / d * sp; p.y += dy / d * sp;
 }
-function hitZ(z, dmg) {
-  if (z.dead) return;
+// returns true if this hit killed the zombie
+function hitZ(z, dmg, o) {
+  if (z.dead) return false;
   const d = ZT[z.type];
   let e = dmg;
-  if (z.type === 'brute' && has('incendiary')) e *= 1.6;
-  e = Math.max(1, e - (d.armor || 0));
-  z.hp -= e; z.hit = 0.08;
-  sparks(z.x, z.y, '#d7f5a0', 2);
-  if (z.hp <= 0) killZ(z);
+  if ((z.type === 'brute' || z.type === 'behemoth') && has('incendiary')) e *= 1.6;
+  if (o && o.dot) e = e * (d.armor ? 0.7 : 1);
+  else e = (o && o.pierce) ? e : Math.max(1, e - (d.armor || 0));
+  z.hp -= e;
+  if (!(o && o.dot)) { z.hit = 0.08; sparks(z.x, z.y, '#d7f5a0', 2); }
+  if (z.hp <= 0) { killZ(z); return true; }
+  return false;
 }
 function killZ(z) {
   z.dead = true;
   S.stats.kills++;
   const d = ZT[z.type];
-  const amt = Math.max(1, Math.round(d.drop * Math.sqrt(waveHpMult()) * prodMult()));
+  const amt = Math.max(1, Math.round(d.drop * Math.sqrt(waveHpMult()) * prodMult() * (S.mod === 'blood' ? 1.5 : 1)));
   gain({ scrap: amt });
   addText(z.x, z.y - 10, '+' + amt, RI.scrap.c);
-  const n = z.type === 'bloater' ? 22 : z.type === 'brute' ? 18 : 10;
+  if (d.boss) {
+    S.stats.bosses++;
+    const iv = 10 + S.wave; gain({ intel: iv });
+    toast(`${d.name} destroyed! +${amt} Scrap, +${iv} Intel`, 'good'); log(`${d.name} destroyed on wave ${S.wave}.`, 'good');
+    shake = 8;
+  }
+  const n = z.type === 'bloater' ? 22 : d.boss ? 40 : z.type === 'brute' ? 18 : 10;
   for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), v = rand(15, z.type === 'bloater' ? 120 : 60);
+    const a = rand(0, TAU), v = rand(15, z.type === 'bloater' || d.boss ? 120 : 60);
     FX.push({ x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.8), max: 0.8, col: i % 2 ? d.col : '#3b4a24', sz: rand(1.5, 3.5) });
   }
   FX.push({ x: z.x, y: z.y, vx: 0, vy: 0, life: 6, max: 6, col: 'rgba(40,52,22,0.55)', sz: z.r + 2, decal: true });
   sfx('die');
 }
 function updDefense(dt) {
-  const pe = econ.pe;
+  const pe = econ.pe, rate = (has('artillery') ? 1.25 : 1) * Math.max(0.2, pe);
   for (let i = 0; i < 25; i++) {
     const b = S.slots[i];
-    if (!b || b.t !== 'tower') continue;
-    const st = T[i] || (T[i] = { cool: rand(0, 0.5), ang: -Math.PI / 2, flash: 0 });
-    st.cool -= dt; st.flash = Math.max(0, st.flash - dt);
-    const c = slotC(i);
-    const t = nearestZombie(c.x, c.y, towerRange(b.l));
+    if (!b || !isTurret(b.t)) continue;
+    const tt = TURRET[b.t];
+    const st = T[i] || (T[i] = { cool: rand(0, 0.5), ang: -Math.PI / 2, flash: 0, firing: false });
+    st.cool -= dt; st.flash = Math.max(0, st.flash - dt); st.firing = false;
+    const c = slotC(i), rng = towerRange(b.t, b.l);
+    const t = tt.pierce ? toughestZombie(c.x, c.y, rng) : nearestZombie(c.x, c.y, rng);
     if (!t) continue;
     const ta = Math.atan2(t.y - c.y, t.x - c.x);
-    st.ang = lerpAng(st.ang, ta, Math.min(1, dt * 12));
-    if (st.cool <= 0 && S.res.ammo >= 0.5) {
-      S.res.ammo -= 0.5; ammoUsed += 0.5;
-      fire(c.x + Math.cos(st.ang) * 14, c.y - 6 + Math.sin(st.ang) * 14, t, towerDmg(b.l), '#ffe08a', has('incendiary') ? 28 : 0);
-      st.cool = 0.8 / Math.max(0.2, pe); st.flash = 0.07; sfx('shot');
+    st.ang = lerpAng(st.ang, ta, Math.min(1, dt * (tt.pierce ? 6 : 12)));
+    const mx = c.x + Math.cos(st.ang) * 14, my = c.y - 6 + Math.sin(st.ang) * 14;
+    if (tt.flame) {
+      if (S.res.ammo <= 0) continue;
+      const use = Math.min(S.res.ammo, tt.ammo * dt * b.l);
+      S.res.ammo -= use; ammoUsed += use; st.firing = true;
+      const dmg = towerDmg(b.t, b.l) * dt * pe;
+      for (const z of Z) if (!z.dead && dist(c.x, c.y, z.x, z.y) - z.r < rng && angDiff(st.ang, Math.atan2(z.y - c.y, z.x - c.x)) < 0.45) hitZ(z, dmg, { dot: true });
+      for (let k = 0; k < 3; k++) {
+        const a = st.ang + rand(-0.35, 0.35), v = rng * rand(1.2, 1.9);
+        FX.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.55), max: 0.55, col: pick(['#ff5a3c', '#ff9d3c', '#ffd36b']), sz: rand(2.5, 5), fl: true });
+      }
+      if (Math.random() < dt * 3) sfx('flame');
+      continue;
+    }
+    if (st.cool <= 0 && S.res.ammo >= tt.ammo) {
+      S.res.ammo -= tt.ammo; ammoUsed += tt.ammo;
+      const dmg = towerDmg(b.t, b.l);
+      if (tt.pellets) for (let k = 0; k < tt.pellets; k++) firePellet(mx, my, st.ang + rand(-0.28, 0.28), dmg, rng + 10);
+      else fire(mx, my, t, dmg, tt.pierce ? '#c9f0ff' : '#ffe08a', b.t === 'tower' && has('incendiary') ? 28 : 0, !!tt.pierce);
+      st.cool = tt.cd / rate; st.flash = 0.07; sfx(tt.pierce ? 'snipe' : 'shot');
     }
   }
   hqGun.cool -= dt; hqGun.flash = Math.max(0, hqGun.flash - dt);
@@ -731,11 +1020,32 @@ function updDefense(dt) {
   if (t) {
     hqGun.ang = lerpAng(hqGun.ang, Math.atan2(t.y - CY, t.x - CX), Math.min(1, dt * 10));
     if (hqGun.cool <= 0) {
-      fire(CX + Math.cos(hqGun.ang) * 16, CY + Math.sin(hqGun.ang) * 16, t, hqDmg(), '#ffffff', 0);
+      fire(CX + Math.cos(hqGun.ang) * 16, CY + Math.sin(hqGun.ang) * 16, t, hqDmg(), '#ffffff', 0, false);
       hqGun.cool = 0.8; hqGun.flash = 0.07; sfx('shot');
     }
   }
 }
+// rough defense estimate used by the auto-trigger
+function defenseDPS() {
+  let d = hqDmg() / 0.8;
+  S.slots.forEach(b => {
+    if (!b || !isTurret(b.t)) return;
+    const tt = TURRET[b.t], dm = towerDmg(b.t, b.l);
+    d += tt.flame ? dm * 1.5 : dm * (tt.pellets ? tt.pellets * 0.6 : 1) / tt.cd;
+  });
+  for (const s of S.survivors) if (s.role === 'guard') d += 5 * dmgMult() * workMult(s, 'guard') * 0.7;
+  return d;
+}
+function hordeHP() { const m = waveHpMult(); return waveList(S.wave).reduce((a, t) => a + ZT[t].hp * m, 0); }
+function autoReady() {
+  if (minWallRatio() < 0.85) return 'walls under 85%';
+  if (S.hqHp < hqMax() * 0.85) return 'HQ under 85%';
+  if (S.res.ammo < Math.min(40, caps().ammo * 0.3)) return 'low ammo';
+  if (S.survivors.some(s => s.role === 'guard' && (s.st === 'toHeal' || s.st === 'heal'))) return 'guards injured';
+  if (defenseDPS() * 35 < hordeHP()) return 'defenses too weak for this wave';
+  return '';
+}
+function autoUnlocked() { return S.wave >= 3 || S.meta.evacs > 0; }
 
 // ---------------------------------------------------------------- waves
 function startNight(bonus) {
@@ -743,24 +1053,30 @@ function startNight(bonus) {
   night.queue = waveList(S.wave);
   night.total = night.queue.length;
   night.interval = 12 / night.total; night.timer = 0;
-  breachAnnounced = false;
+  breachAnnounced = [false, false, false, false];
   for (const s of S.survivors) if (s.role === 'scav' && WORK_ST[s.st]) { s.st = 'shelter'; const p = nearHQ(); pathTo(s, p.x, p.y); }
+  refreshGuards();
   const types = [...new Set(night.queue)].map(t => ZT[t].name).join(', ');
-  toast(`Night ${S.wave}: ${night.total} zombies incoming`, 'warn');
-  log(`Wave ${S.wave} begins: ${night.total} undead (${types})${bonus > 1.001 ? `, +${Math.round((bonus - 1) * 100)}% bonus` : ''}`, 'warn');
+  const from = S.hordeDir >= 0 ? ` from the ${SIDE_NAME[S.hordeDir]}` : ' from all sides';
+  toast(`Night ${S.wave}: ${night.total} zombies${from}${S.wave % 5 === 0 ? '. BOSS NIGHT!' : ''}`, 'warn');
+  log(`Wave ${S.wave} begins${from}: ${night.total} undead (${types})${bonus > 1.001 ? `, +${Math.round((bonus - 1) * 100)}% bonus` : ''}`, 'warn');
   sfx('horn');
 }
 function endNight() {
   const n = S.wave, b = S.earlyBonus;
-  const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult()), intel: Math.round((3 + n) * b) };
+  const rm = (S.hard ? 1.5 : 1) * (S.mod === 'long' ? 1.3 : 1);
+  const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult() * rm), intel: Math.round((3 + n) * b * rm * (S.mod === 'iron' ? 1.25 : 1)) };
   gain(rw);
   S.stats.wavesCleared++;
   S.meta.bestWave = Math.max(S.meta.bestWave, n);
   S.wave++;
-  S.phase = 'day'; S.dayLen = Math.min(60, 35 + 5 * n); S.dayTimer = S.dayLen; S.earlyBonus = 1;
+  S.phase = 'day'; S.dayLen = dayLength(S.wave); S.dayTimer = S.dayLen; S.earlyBonus = 1;
+  rollHordeDir();
   for (const s of S.survivors) if (s.st === 'shelter') assign(s);
+  refreshGuards();
   toast(`Wave ${n} cleared! +${rw.scrap} Scrap, +${rw.intel} Intel`, 'good');
   log(`Dawn. Wave ${n} cleared: +${rw.scrap} Scrap, +${rw.intel} Intel`, 'good');
+  if (S.hordeDir >= 0) log(`Scouts report the next horde will come from the ${SIDE_NAME[S.hordeDir]}.`, 'info');
   if (has('signal') && S.survivors.length < popCap()) {
     const s = makeSurvivor('idle'); S.survivors.push(s); assign(s);
     log(`${s.name} heard the radio signal and joined the compound.`, 'good');
@@ -772,6 +1088,7 @@ function updWave(dt) {
   if (S.phase === 'day') {
     S.dayTimer -= dt;
     if (S.dayTimer <= 0) startNight(1);
+    else if (S.autoHorde && autoUnlocked() && S.dayTimer < S.dayLen - 5 && !autoReady()) triggerEarly();
   } else {
     if (night.queue.length) {
       night.timer -= dt;
@@ -790,26 +1107,30 @@ function overrun() {
   Z = []; P = []; night.queue = [];
   const lost = {};
   for (const k of ['scrap', 'food', 'ammo']) { lost[k] = Math.floor(S.res[k] * 0.3); S.res[k] -= lost[k]; }
-  S.wall = wallMax() * 0.5; S.hqHp = hqMax() * 0.5;
+  for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k) * 0.5;
+  S.hqHp = hqMax() * 0.5;
   S.phase = 'day'; S.dayLen = 30; S.dayTimer = 30; S.earlyBonus = 1;
   S.stats.overruns++;
+  const hurt = [];
+  for (const s of S.survivors.slice()) if (Math.random() < 0.35) { const was = S.survivors.length; hurtSurvivor(s, rand(40, 90)); if (S.survivors.length < was) hurt.push(s.name + ' (killed)'); else hurt.push(s.name); }
   for (const s of S.survivors) if (s.st === 'shelter') assign(s);
+  refreshGuards();
   shake = 10;
   log(`OVERRUN! Lost ${lost.scrap} Scrap, ${lost.food} Food, ${lost.ammo} Ammo. Wave ${S.wave} will return.`, 'warn');
   showModal('Compound Overrun', `<p>The horde broke through and the survivors scattered into the bunkers.</p>
     <div class="gain"><span>Scrap lost</span><b class="neg">-${fmt(lost.scrap)}</b></div>
     <div class="gain"><span>Food lost</span><b class="neg">-${fmt(lost.food)}</b></div>
     <div class="gain"><span>Ammo lost</span><b class="neg">-${fmt(lost.ammo)}</b></div>
-    <p>Wave ${S.wave} regroups in 30 seconds. Try more Watchtowers, a Barricade, or a Repair crew.</p>`,
+    ${hurt.length ? `<div class="gain"><span>Casualties</span><b class="neg">${esc(hurt.join(', '))}</b></div>` : ''}
+    <p>Wave ${S.wave} regroups in 30 seconds. Try more turrets, a Barricade on the side they hit, or a Repair crew.</p>`,
     [{ label: 'Rebuild', cls: 'pri' }]);
   sfx('alarm');
   save();
 }
 function dayRegen(dt) {
   if (S.phase !== 'day') return;
-  const wm = wallMax(), hm = hqMax();
-  S.wall = Math.min(wm, S.wall + dt * (1 + (has('autorepair') ? wm * 0.01 : 0)));
-  S.hqHp = Math.min(hm, S.hqHp + dt * 2);
+  for (let k = 0; k < 4; k++) { const m = sideMax(k); S.walls[k] = Math.min(m, S.walls[k] + dt * (0.5 + (has('autorepair') ? m * 0.01 : 0))); }
+  S.hqHp = Math.min(hqMax(), S.hqHp + dt * 2);
 }
 
 // ---------------------------------------------------------------- effects
@@ -821,9 +1142,9 @@ function dust(x, y) {
 }
 function addText(x, y, t, col) { TXT.push({ x, y, t, col, life: 1.2 }); if (TXT.length > 40) TXT.shift(); }
 function updFX(dt) {
-  for (const f of FX) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.9; f.vy *= 0.9; }
+  for (const f of FX) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; const fr = f.fl ? 0.94 : 0.9; f.vx *= fr; f.vy *= fr; }
   FX = FX.filter(f => f.life > 0);
-  if (FX.length > 700) FX.splice(0, FX.length - 700);
+  if (FX.length > 900) FX.splice(0, FX.length - 900);
   for (const t of TXT) { t.life -= dt; t.y -= 18 * dt; }
   TXT = TXT.filter(t => t.life > 0);
 }
@@ -834,7 +1155,7 @@ function update(dt) {
   econ = econStep(dt, liveWorkers());
   updWave(dt);
   dayRegen(dt);
-  for (const s of S.survivors) updSurvivor(s, dt);
+  for (const s of S.survivors.slice()) if (!s.dead) updSurvivor(s, dt);
   for (const z of Z) if (!z.dead) updZombie(z, dt);
   Z = Z.filter(z => !z.dead);
   updDefense(dt);
@@ -849,6 +1170,8 @@ function update(dt) {
   const target = S.phase === 'night' ? 1 : (S.dayTimer < 8 ? (8 - S.dayTimer) / 8 * 0.6 : 0);
   nightAmt += (target - nightAmt) * Math.min(1, dt * 1.5);
   S.stats.playTime += dt;
+  histAcc += dt;
+  if (histAcc >= 10) { histAcc = 0; for (const r of RES) { const a = S.hist[r]; a.push(Math.round(S.res[r])); if (a.length > 180) a.shift(); } }
 }
 
 // ---------------------------------------------------------------- actions
@@ -860,47 +1183,57 @@ function emptySlot() {
 }
 function canDo(act, arg) {
   switch (act) {
-    case 'build': return emptySlot() >= 0 && afford(buildCost(arg, 0));
-    case 'upgrade': { const b = S.slots[+arg]; return !!b && b.l < maxLevel(b.t) && afford(buildCost(b.t, b.l)); }
+    case 'build': return emptySlot() >= 0 && hqL() >= BD[arg].hq && afford(buildCost(arg, 0));
+    case 'upgrade': case 'upgradeN': { const b = S.slots[parseInt(arg, 10)]; return !!b && b.l < maxLevel(b.t) && afford(buildCost(b.t, b.l)); }
     case 'sell': return !!S.slots[+arg] && +arg !== HQ_SLOT;
     case 'recruit': return S.survivors.length < popCap() && afford(recruitCost());
     case 'roleAdd': return roleCount('idle') > 0;
     case 'roleSub': return roleCount(arg) > 0;
     case 'research': { const r = RSMAP[arg]; return !has(arg) && r.req.every(has) && S.res.intel >= r.cost; }
+    case 'perk': { const p = PERKMAP[arg], l = perk(arg); return l < p.max && S.meta.beacons >= p.cost(l); }
     case 'evac': return beaconsFor() > 0;
     default: return true;
   }
+}
+function upgradeOnce(i) {
+  const b = S.slots[i], c = buildCost(b.t, b.l);
+  withMaxDelta(() => { pay(c); b.l++; });
 }
 function doAct(act, arg) {
   if (!canDo(act, arg)) return;
   switch (act) {
     case 'build': {
       const i = emptySlot(), c = buildCost(arg, 0);
-      pay(c); S.slots[i] = { t: arg, l: 1 }; sel = i;
-      if (arg === 'barr') S.wall += 150 * (has('walls') ? 1.4 : 1);
-      log(`Built ${BD[arg].name}.`, 'info'); sfx('build');
-      for (let k = 0; k < 14; k++) { const p = slotC(i); sparks(p.x, p.y, BD[arg].col, 1); }
+      withMaxDelta(() => { pay(c); S.slots[i] = { t: arg, l: 1 }; });
+      sel = i;
+      const sideTxt = arg === 'barr' ? ` It reinforces the ${SLOT_SIDES[i].map(k => SIDE_NAME[k]).join(' and ')} wall.` : '';
+      log(`Built ${BD[arg].name}.${sideTxt}`, 'info'); sfx('build');
+      const p = slotC(i); sparks(p.x, p.y, BD[arg].col, 14);
       break;
     }
     case 'upgrade': {
-      const i = +arg, b = S.slots[i], c = buildCost(b.t, b.l);
-      const oldW = wallMax(), oldH = hqMax();
-      pay(c); b.l++;
-      S.wall += Math.max(0, wallMax() - oldW); S.hqHp += Math.max(0, hqMax() - oldH);
+      const i = +arg, b = S.slots[i];
+      upgradeOnce(i);
       log(`${b.t === 'hq' ? 'Command Post' : BD[b.t].name} upgraded to level ${roman(b.l)}.`, 'info'); sfx('build');
+      break;
+    }
+    case 'upgradeN': {
+      const [si, ns] = String(arg).split(':'), i = +si, n = +ns || 1, b = S.slots[i], from = b.l;
+      for (let k = 0; k < n && canDo('upgrade', String(i)); k++) upgradeOnce(i);
+      log(`${b.t === 'hq' ? 'Command Post' : BD[b.t].name} upgraded ${roman(from)} to ${roman(b.l)}.`, 'info'); sfx('build');
       break;
     }
     case 'sell': {
       const i = +arg, b = S.slots[i];
       gain(refundOf(b)); S.slots[i] = null; delete T[i];
-      S.wall = Math.min(S.wall, wallMax());
+      for (let k = 0; k < 4; k++) S.walls[k] = Math.min(S.walls[k], sideMax(k));
       log(`Demolished ${BD[b.t].name} (50% refund).`, 'info');
       break;
     }
     case 'recruit': {
       pay(recruitCost());
       const s = makeSurvivor('idle'); S.survivors.push(s); assign(s);
-      log(`${s.name} was recruited. Assign them a job!`, 'good'); sfx('build');
+      log(`${s.name}${s.trait ? ` (${TRAITS[s.trait].name})` : ''} was recruited. Assign them a job!`, 'good'); sfx('build');
       break;
     }
     case 'roleAdd': {
@@ -912,112 +1245,236 @@ function doAct(act, arg) {
     case 'roleSub': {
       const list = S.survivors.filter(q => q.role === arg);
       const s = list.find(q => q.st === 'rest' || q.st === 'standby' || q.st === 'shelter') || list[list.length - 1];
-      s.role = 'idle'; assign(s);
+      s.role = 'idle';
+      if (s.st !== 'toHeal' && s.st !== 'heal') assign(s);
       if (arg === 'guard') refreshGuards();
       break;
     }
     case 'research': {
       const r = RSMAP[arg];
-      S.res.intel -= r.cost; S.research[arg] = true;
-      if (arg === 'walls') S.wall *= 1.4;
+      S.res.intel -= r.cost;
+      withMaxDelta(() => { S.research[arg] = true; });
       log(`Research complete: ${r.name}.`, 'good'); sfx('win');
+      break;
+    }
+    case 'perk': {
+      const p = PERKMAP[arg], l = perk(arg);
+      S.meta.beacons -= p.cost(l);
+      withMaxDelta(() => { S.meta.perks[arg] = l + 1; });
+      if (arg === 'notes') for (const r of RS) if (r.tier === 1) S.research[r.id] = true;
+      log(`Beacon upgrade: ${p.name} level ${l + 1}.`, 'good'); sfx('win');
       break;
     }
     case 'evac': confirmEvac(); break;
     case 'reset': confirmReset(); break;
-    case 'savenow': save(); toast('Game saved', 'good'); break;
+    case 'savenow': toast(save() ? 'Game saved' : 'Save failed: storage unavailable', 'good'); break;
+    case 'export': showExport(); break;
+    case 'import': showImport(); break;
+    case 'tutorial': S.tutorial = !S.tutorial; break;
     case 'deselect': sel = -1; break;
   }
   refreshPanel(true);
   uiTick();
 }
-function roman(n) { return ['0', 'I', 'II', 'III', 'IV', 'V'][n] || String(n); }
 function confirmEvac() {
   const b = beaconsFor();
-  showModal('Evacuate to New Sector?', `<p>The survivors abandon this compound and relocate to <b>Sector ${S.meta.sector + 1}</b>.</p>
+  showModal('Evacuate to New Sector?', `<p>The survivors abandon this compound and relocate to <b>Sector ${S.meta.sector + 1}</b>, which will roll a random sector condition.</p>
     <div class="gain"><span>Beacons earned</span><b style="color:var(--accent)">+${b}</b></div>
-    <div class="gain"><span>Total Beacons after</span><b>${S.meta.beacons + b} (+${(S.meta.beacons + b) * 10}% production, +${(S.meta.beacons + b) * 5}% damage)</b></div>
-    <p><b>Resets:</b> buildings, resources, research, survivors and waves.<br><b>Keeps:</b> Beacons and lifetime stats.<br>The new sector's horde is 12% tougher.</p>`,
-    [{ label: 'Stay', cls: '' }, { label: 'Evacuate', cls: 'pri', fn: evacuate }]);
+    <div class="gain"><span>Unspent Beacons after</span><b>${S.meta.beacons + b}</b></div>
+    <p><b>Resets:</b> buildings, resources, research, survivors and waves.<br><b>Keeps:</b> Beacons, Beacon upgrades and lifetime stats.<br>The new sector's horde is 12% tougher.</p>
+    <label><input type="checkbox" id="hardChk" ${S.meta.hardNext ? 'checked' : ''}><span><b style="color:var(--text)">Hard mode</b><br><span class="sub">Zombies +60% HP and +40% count. Wave rewards +50%, Beacons from that sector +75%.</span></span></label>`,
+    [{ label: 'Stay', cls: '' }, { label: 'Evacuate', cls: 'pri', fn: () => { const c = $('#hardChk'); evacuate(!!(c && c.checked)); } }]);
 }
-function evacuate() {
+function startSector(meta, hard) {
+  S = newState(meta);
+  S.hard = !!hard;
+  if (S.meta.sector > 1) S.mod = pick(Object.keys(MODS).filter(k => k !== 'none'));
+  const st = perk('start');
+  if (st) gain({ scrap: 100 * st, food: 50 * st, ammo: 50 * st });
+  if (perk('notes')) for (const r of RS) if (r.tier === 1) S.research[r.id] = true;
+  S.dayLen = S.dayTimer = dayLength(1);
+  resetTransient();
+  for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k);
+  S.hqHp = hqMax();
+  seedSurvivors();
+}
+function evacuate(hard) {
   const b = beaconsFor();
-  const meta = Object.assign({}, S.meta);
-  meta.beacons += b; meta.sector++; meta.evacs++;
-  const sound = S.sound;
-  S = newState(meta); S.sound = sound;
-  resetTransient(); seedSurvivors();
-  log(`Evacuated! Welcome to Sector ${S.meta.sector}. Beacons: ${S.meta.beacons}.`, 'good');
+  const meta = Object.assign({}, S.meta, { perks: Object.assign({}, S.meta.perks) });
+  meta.beacons += b; meta.earned = (meta.earned || 0) + b; meta.sector++; meta.evacs++; meta.hardNext = hard;
+  const sound = S.sound, auto = S.autoHorde;
+  startSector(meta, hard);
+  S.sound = sound; S.autoHorde = auto; S.tutorial = false; S.goal = GOALS.length - 1;
+  log(`Evacuated! Welcome to Sector ${S.meta.sector}${S.hard ? ' (HARD)' : ''}: ${MODS[S.mod].name}. ${MODS[S.mod].desc}`, 'good');
+  toast(`Sector ${S.meta.sector}: ${MODS[S.mod].name}`, 'good');
   save(); refreshPanel(true);
 }
 function confirmReset() {
-  showModal('Reset all progress?', '<p>This erases your save, including Beacons and sector progress. It cannot be undone.</p>',
+  showModal('Reset all progress?', '<p>This erases your save, including Beacons and sector progress. It cannot be undone. Consider exporting a save code first.</p>',
     [{ label: 'Cancel', cls: '' }, { label: 'Reset Save', cls: 'red', fn: hardReset }]);
 }
 function hardReset() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
-  S = newState(); resetTransient(); seedSurvivors();
+  startSector(null, false);
   logLines = []; log('A new compound. Good luck, commander.', 'info');
   save(); refreshPanel(true);
 }
 function resetTransient() {
   Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
+  ammoUsed = 0; ammoUseEMA = 0; histAcc = 0;
   night = { queue: [], timer: 0, interval: 1, total: 0 };
   hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
-  econ = computeRates({ scav: 0, farm: 0 });
+  econ = computeRates({ scav: 0, farm: 0, nScav: 0, nFarm: 0 });
 }
 function seedSurvivors() {
-  S.survivors = [makeSurvivor('scav', 'Mara'), makeSurvivor('farm', 'Theo'), makeSurvivor('idle', 'Juno')];
+  S.survivors = [makeSurvivor('scav', 'Mara', 'scrounger'), makeSurvivor('farm', 'Theo', 'green'), makeSurvivor('idle', 'Juno', 'sharp')];
+  for (let i = 0; i < perk('caravan'); i++) S.survivors.push(makeSurvivor('idle'));
   S.survivors.forEach(assign);
 }
 
 // ---------------------------------------------------------------- persistence
+function serialize() {
+  S.savedAt = Date.now();
+  const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp })) });
+  return JSON.stringify(o);
+}
 function save() {
-  try {
-    S.savedAt = Date.now();
-    const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy })) });
-    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
-    return true;
-  } catch (e) { return false; }
+  try { localStorage.setItem(SAVE_KEY, serialize()); return true; } catch (e) { return false; }
+}
+function hydrate(d) {
+  if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
+  const st = newState(d.meta && typeof d.meta === 'object' ? d.meta : null);
+  const num = (v, def) => (typeof v === 'number' && isFinite(v)) ? v : def;
+  st.meta.sector = Math.max(1, num(st.meta.sector, 1) | 0); st.meta.beacons = Math.max(0, num(st.meta.beacons, 0) | 0);
+  st.meta.earned = num(st.meta.earned, 0); st.meta.evacs = num(st.meta.evacs, 0); st.meta.bestWave = num(st.meta.bestWave, 0);
+  const perks = {};
+  for (const p of PERKS) perks[p.id] = clamp(num(st.meta.perks[p.id], 0) | 0, 0, p.max);
+  st.meta.perks = perks; st.meta.hardNext = !!st.meta.hardNext;
+  st.nextSid = num(d.nextSid, 1); st.wave = Math.max(1, num(d.wave, 1) | 0);
+  st.phase = d.phase === 'night' ? 'night' : 'day';
+  st.dayTimer = num(d.dayTimer, 40); st.dayLen = Math.max(1, num(d.dayLen, 40));
+  st.hqHp = num(d.hqHp, 300); st.goal = clamp(num(d.goal, 0) | 0, 0, GOALS.length);
+  st.sound = !!d.sound; st.savedAt = num(d.savedAt, Date.now());
+  st.hordeDir = [-1, 0, 1, 2, 3].includes(d.hordeDir) ? d.hordeDir : -1;
+  st.mod = MODS[d.mod] ? d.mod : 'none'; st.hard = !!d.hard; st.autoHorde = !!d.autoHorde;
+  st.tutorial = d.tutorial !== false;
+  for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));
+  for (const k in st.stats) st.stats[k] = num(d.stats && d.stats[k], 0);
+  if (d.research && typeof d.research === 'object') for (const r of RS) if (d.research[r.id]) st.research[r.id] = true;
+  st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(num(b.l, 1) | 0, 1, b.t === 'hq' ? HQ_MAX : B_MAX) } : null);
+  if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
+  st.survivors = (Array.isArray(d.survivors) ? d.survivors : []).slice(0, 200).map((s, i) => {
+    const xp = {};
+    if (s && s.xp && typeof s.xp === 'object') for (const r of ROLE_ORDER) xp[r] = Math.max(0, num(s.xp[r], 0));
+    return {
+      id: num(s && s.id, i + 1), name: String((s && s.name) || 'Survivor').slice(0, 20), role: ROLES[s && s.role] ? s.role : 'idle',
+      energy: clamp(num(s && s.energy, 1), 0, 1), hp: clamp(num(s && s.hp, 100), 1, 100), trait: TRAITS[s && s.trait] ? s.trait : null, xp,
+    };
+  });
+  st.nextSid = Math.max(st.nextSid, ...st.survivors.map(s => s.id + 1), 1);
+  if (d.hist && typeof d.hist === 'object') for (const k of RES) if (Array.isArray(d.hist[k])) st.hist[k] = d.hist[k].filter(v => typeof v === 'number' && isFinite(v)).slice(-180);
+  st._walls = Array.isArray(d.walls) && d.walls.length === 4 ? d.walls.map(v => num(v, 0)) : null;
+  return st;
+}
+function adopt(st) {
+  const w = st._walls; delete st._walls;
+  S = st;
+  resetTransient();
+  S.survivors.forEach(initSurvivor);
+  for (let k = 0; k < 4; k++) S.walls[k] = w ? clamp(w[k], 0, sideMax(k)) : sideMax(k);
+  if (S.phase === 'night') { S.phase = 'day'; S.dayLen = Math.max(15, S.dayLen); S.dayTimer = 15; }
+  S.dayTimer = Math.min(S.dayTimer, S.dayLen);
+  S.hqHp = clamp(S.hqHp, 1, hqMax());
 }
 function loadSave() {
-  let d = null;
-  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) d = JSON.parse(raw); } catch (e) { d = null; }
-  if (!d || d.v !== 1 || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
-  const st = newState(d.meta);
-  for (const k of ['nextSid', 'research', 'wave', 'phase', 'dayTimer', 'dayLen', 'wall', 'hqHp', 'goal', 'sound', 'savedAt']) if (d[k] !== undefined) st[k] = d[k];
-  Object.assign(st.res, d.res || {});
-  Object.assign(st.stats, d.stats || {});
-  st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(b.l | 0, 1, 5) } : null);
-  if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
-  st.survivors = (d.survivors || []).map(s => ({ id: s.id, name: String(s.name).slice(0, 20), role: ROLES[s.role] ? s.role : 'idle', energy: clamp(+s.energy || 1, 0, 1) }));
-  for (const k of RES) if (!isFinite(st.res[k])) st.res[k] = 0;
-  return st;
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? hydrate(JSON.parse(raw)) : null; } catch (e) { return null; }
+}
+function encodeSave() { return 'HF2:' + btoa(unescape(encodeURIComponent(serialize()))); }
+function decodeSave(code) {
+  try {
+    code = String(code).trim().replace(/\s+/g, '');
+    if (code.startsWith('HF2:')) code = code.slice(4);
+    return hydrate(JSON.parse(decodeURIComponent(escape(atob(code)))));
+  } catch (e) { return null; }
+}
+function showExport() {
+  const code = encodeSave();
+  showModal('Export save code', `<p>Copy this code somewhere safe. Paste it into Import on any device or browser to continue.</p>
+    <textarea id="expTxt" readonly>${esc(code)}</textarea>`,
+    [{ label: 'Close', cls: '' }, { label: 'Copy code', cls: 'pri', fn: () => {
+      const ta = $('#expTxt'); ta.select();
+      const done = ok => toast(ok ? 'Save code copied' : 'Copy blocked: select the text and copy it manually', ok ? 'good' : 'warn');
+      try { navigator.clipboard.writeText(code).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+      return false;
+    } }]);
+  setTimeout(() => { const ta = $('#expTxt'); if (ta) ta.select(); }, 30);
+}
+function showImport() {
+  showModal('Import save code', `<p>Paste a save code. This replaces your current game.</p><textarea id="impTxt" placeholder="HF2:..."></textarea>`,
+    [{ label: 'Cancel', cls: '' }, { label: 'Load save', cls: 'pri', fn: () => {
+      const st = decodeSave($('#impTxt').value);
+      if (!st) { toast('That code could not be read.', 'warn'); return false; }
+      adopt(st); S.survivors.forEach(assign);
+      save(); refreshPanel(true); uiTick();
+      toast('Save imported', 'good'); log(`Save imported: Sector ${S.meta.sector}, wave ${S.wave}.`, 'good');
+    } }]);
 }
 
 // ---------------------------------------------------------------- audio (synth, muted by default)
-let AC = null, lastSfx = {};
+let AC = null, lastSfx = {}, amb = null, nextGroan = 0;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
 function sfx(type) {
   if (!S || !S.sound) return;
   const now = performance.now();
-  const gap = { shot: 70, shot2: 90, die: 60, thud: 120 }[type] || 0;
+  const gap = { shot: 70, shot2: 90, die: 60, thud: 120, flame: 200, snipe: 150 }[type] || 0;
   if (lastSfx[type] && now - lastSfx[type] < gap) return;
   lastSfx[type] = now;
   try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume();
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    o.connect(g); g.connect(AC.destination);
+    const A = audio(); if (!A) return;
+    const t = A.currentTime, o = A.createOscillator(), g = A.createGain();
+    o.connect(g); g.connect(A.destination);
     const P_ = {
       shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
       thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
       win: ['triangle', 520, 1040, 0.35, 0.08], horn: ['sawtooth', 110, 90, 1.0, 0.07], alarm: ['square', 660, 330, 0.5, 0.06],
+      snipe: ['square', 1500, 120, 0.18, 0.05], flame: ['sawtooth', 160, 90, 0.2, 0.025],
     }[type];
     if (!P_) return;
     o.type = P_[0]; o.frequency.setValueAtTime(P_[1], t); o.frequency.exponentialRampToValueAtTime(P_[2], t + P_[3]);
     g.gain.setValueAtTime(P_[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + P_[3]);
     o.start(t); o.stop(t + P_[3] + 0.02);
   } catch (e) { /* audio unavailable */ }
+}
+// night ambience: a low detuned drone plus distant groans, faded by darkness
+function ambience() {
+  const want = S.sound ? nightAmt : 0;
+  if (!AC && want <= 0.02) return;
+  try {
+    const A = audio(); if (!A) return;
+    if (!amb && want > 0.02) {
+      const g = A.createGain(), f = A.createBiquadFilter(), o1 = A.createOscillator(), o2 = A.createOscillator();
+      g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 170;
+      o1.type = 'sawtooth'; o1.frequency.value = 55; o2.type = 'sawtooth'; o2.frequency.value = 55.9;
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(A.destination); o1.start(); o2.start();
+      amb = { g };
+    }
+    if (amb) amb.g.gain.setTargetAtTime(0.028 * want, A.currentTime, 0.6);
+    const now = performance.now();
+    if (want > 0.3 && now > nextGroan) { nextGroan = now + rand(4000, 9000); groan(A); }
+  } catch (e) { /* audio unavailable */ }
+}
+function groan(A) {
+  const len = A.sampleRate * 1.1, buf = A.createBuffer(1, len, A.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime;
+  src.buffer = buf; f.type = 'bandpass'; f.Q.value = 6;
+  f.frequency.setValueAtTime(rand(380, 520), t); f.frequency.exponentialRampToValueAtTime(rand(180, 260), t + 1);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+  src.connect(f); f.connect(g); g.connect(A.destination); src.start(t); src.stop(t + 1.1);
 }
 
 // ---------------------------------------------------------------- rendering
@@ -1033,17 +1490,17 @@ function setupCanvas() {
   g.fillStyle = '#262d22'; g.fillRect(0, 0, W, H);
   let seed = 1337;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 70; i++) {          // dirt patches
+  for (let i = 0; i < 70; i++) {
     g.fillStyle = rnd() < 0.5 ? 'rgba(60,52,38,0.35)' : 'rgba(40,52,32,0.4)';
     g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 20 + rnd() * 60, 10 + rnd() * 30, rnd() * 3, 0, TAU); g.fill();
   }
-  for (let i = 0; i < 2600; i++) {        // speckle noise
+  for (let i = 0; i < 2600; i++) {
     g.fillStyle = `rgba(${rnd() < 0.5 ? '200,210,170' : '10,12,8'},${0.05 + rnd() * 0.08})`;
     g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
   }
-  g.strokeStyle = 'rgba(70,64,50,0.55)'; g.lineWidth = 18; g.lineCap = 'round';   // dirt roads from gates
+  g.strokeStyle = 'rgba(70,64,50,0.55)'; g.lineWidth = 18; g.lineCap = 'round';
   for (const gt of GATES) { g.beginPath(); g.moveTo(gt.x, gt.y); g.lineTo(gt.x + gt.nx * 600, gt.y + gt.ny * 600); g.stroke(); }
-  for (let i = 0; i < 40; i++) {          // rocks & dead shrubs outside the wall
+  for (let i = 0; i < 40; i++) {
     const x = rnd() * W, y = rnd() * H;
     if (x > WALL.x0 - 30 && x < WALL.x1 + 30 && y > WALL.y0 - 30 && y < WALL.y1 + 30) continue;
     if (rnd() < 0.5) { g.fillStyle = '#3d4038'; g.beginPath(); g.ellipse(x, y, 4 + rnd() * 7, 3 + rnd() * 5, rnd() * 3, 0, TAU); g.fill(); }
@@ -1052,21 +1509,20 @@ function setupCanvas() {
       for (let k = 0; k < 5; k++) { const a = rnd() * TAU; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.stroke(); }
     }
   }
-  for (let i = 0; i < 6; i++) {           // wrecked car husks
+  for (let i = 0; i < 6; i++) {
     const x = rnd() * W, y = rnd() * H;
     if (x > WALL.x0 - 50 && x < WALL.x1 + 50 && y > WALL.y0 - 50 && y < WALL.y1 + 50) continue;
     g.save(); g.translate(x, y); g.rotate(rnd() * TAU);
     g.fillStyle = '#4a3b33'; g.fillRect(-14, -7, 28, 14); g.fillStyle = '#2a2420'; g.fillRect(-6, -6, 12, 12);
     g.restore();
   }
-  // compound floor
   g.fillStyle = '#30343a'; g.fillRect(WALL.x0, WALL.y0, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
   for (let i = 0; i < 900; i++) {
     g.fillStyle = `rgba(255,255,255,${0.015 + rnd() * 0.03})`;
     g.fillRect(WALL.x0 + rnd() * (WALL.x1 - WALL.x0), WALL.y0 + rnd() * (WALL.y1 - WALL.y0), 2, 2);
   }
 }
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
@@ -1077,6 +1533,7 @@ function render() {
   drawWall();
   drawBuildings();
   drawNight();
+  drawDirection();
   drawZombies();
   drawSurvivors();
   drawProjectiles();
@@ -1084,14 +1541,17 @@ function render() {
   drawSelection();
   drawTexts();
   ctx.restore();
-  if (breachFlash > 0.01 || (S.wall <= 0 && S.phase === 'night')) {
-    const a = 0.25 * Math.max(breachFlash, 0.4 + 0.3 * Math.sin(performance.now() / 180));
+  drawBossBar();
+  const breached = S.phase === 'night' && S.walls.some(v => v <= 0);
+  if (breachFlash > 0.01 || breached) {
+    const a = 0.25 * Math.max(breachFlash, breached ? 0.4 + 0.3 * Math.sin(performance.now() / 180) : 0);
     const gr = ctx.createRadialGradient(CX, CY, 220, CX, CY, 560);
     gr.addColorStop(0, 'rgba(255,0,0,0)'); gr.addColorStop(1, `rgba(255,30,30,${a})`);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
 }
 function drawSlots() {
+  const gs = goalSlotIdx();
   for (let i = 0; i < 25; i++) {
     const c = slotC(i);
     rr(c.x - 27, c.y - 27, 54, 54, 7);
@@ -1101,40 +1561,90 @@ function drawSlots() {
       if (i === hover) { ctx.fillStyle = 'rgba(242,193,78,0.8)'; ctx.font = '600 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', c.x, c.y); }
     }
   }
+  if (gs >= 0 && sel !== gs) {
+    const c = slotC(gs), a = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+    ctx.strokeStyle = `rgba(242,193,78,${0.35 + 0.6 * a})`; ctx.lineWidth = 3; rr(c.x - 31, c.y - 31, 62, 62, 9); ctx.stroke();
+  }
+}
+function goalSlotIdx() {
+  if (!S.tutorial) return -1;
+  const g = GOALS[S.goal];
+  return g && g.slot ? g.slot() : -1;
 }
 function drawDecals() { for (const f of FX) if (f.decal) { ctx.globalAlpha = Math.min(1, f.life / 2); ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.sz, f.sz * 0.7, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
 function drawWall() {
-  const wm = wallMax(), ratio = clamp(S.wall / wm, 0, 1);
-  const r = Math.round(140 + (1 - ratio) * 90), gch = Math.round(150 * ratio + 50), b = Math.round(160 * ratio + 50);
-  const col = `rgb(${r},${gch},${b})`;
-  ctx.lineWidth = 8; ctx.strokeStyle = '#15171a';
-  ctx.strokeRect(WALL.x0, WALL.y0 + 2, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
-  if (S.wall <= 0) ctx.setLineDash([14, 12]);
-  ctx.strokeStyle = col; ctx.strokeRect(WALL.x0, WALL.y0, WALL.x1 - WALL.x0, WALL.y1 - WALL.y0);
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#55606c';             // wall posts
-  for (let t = 0; t < 1; t += 1 / 24) { const p = perimPoint(t, 0); ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
-  const brl = lv('barr');                 // barricade spikes outside wall
-  if (brl > 0) {
-    ctx.strokeStyle = '#7a6040'; ctx.lineWidth = 2;
-    const n = 30 + brl * 6;
-    for (let k = 0; k < n; k++) {
-      const p = perimPoint(k / n, -9);
-      ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 4); ctx.lineTo(p.x + 4, p.y + 4); ctx.moveTo(p.x + 4, p.y - 4); ctx.lineTo(p.x - 4, p.y + 4); ctx.stroke();
+  const { x0, y0, x1, y1 } = WALL;
+  const seg = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
+  ctx.lineCap = 'square';
+  for (let k = 0; k < 4; k++) {
+    const ratio = wallRatio(k), s = seg[k];
+    const r = Math.round(140 + (1 - ratio) * 90), gch = Math.round(150 * ratio + 50), b = Math.round(160 * ratio + 50);
+    ctx.lineWidth = 8; ctx.strokeStyle = '#15171a';
+    ctx.beginPath(); ctx.moveTo(s[0], s[1] + 2); ctx.lineTo(s[2], s[3] + 2); ctx.stroke();
+    if (S.walls[k] <= 0) ctx.setLineDash([14, 12]);
+    ctx.strokeStyle = `rgb(${r},${gch},${b})`;
+    ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+    ctx.setLineDash([]);
+    const brl = barrSide(k);
+    if (brl > 0) {
+      ctx.strokeStyle = '#7a6040'; ctx.lineWidth = 2;
+      const n = Math.round(8 + 3 * brl);
+      for (let i = 0; i < n; i++) {
+        const p = sidePoint(k, (i + 0.5) / n, -9);
+        ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 4); ctx.lineTo(p.x + 4, p.y + 4); ctx.moveTo(p.x + 4, p.y - 4); ctx.lineTo(p.x - 4, p.y + 4); ctx.stroke();
+      }
+    }
+    if (ratio < 0.5) {
+      ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 1.2;
+      const n = Math.floor((1 - ratio) * 6);
+      for (let i = 0; i < n; i++) { const p = sidePoint(k, (i * 0.17 + 0.07) % 1, 0); ctx.beginPath(); ctx.moveTo(p.x - 3, p.y - 2); ctx.lineTo(p.x + 1, p.y + 1); ctx.lineTo(p.x + 3, p.y - 3); ctx.stroke(); }
+    }
+    if (ratio < 0.999) {
+      const p = sidePoint(k, 0.25, -22);
+      ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(10,12,15,0.75)'; ctx.fillRect(p.x - 18, p.y - 7, 36, 14);
+      ctx.fillStyle = ratio > 0.5 ? '#c9d4e2' : ratio > 0.2 ? '#f2c14e' : '#ff5d5d';
+      ctx.fillText(Math.round(ratio * 100) + '%', p.x, p.y);
     }
   }
-  for (const g of GATES) {               // gates
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = '#55606c';
+  for (let t = 0; t < 1; t += 1 / 24) { const p = perimPoint(t, 0); ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  for (const g of GATES) {
     const hz = g.ny !== 0;
     ctx.fillStyle = '#6b5232';
     ctx.fillRect(g.x - (hz ? 14 : 5), g.y - (hz ? 5 : 14), hz ? 28 : 10, hz ? 10 : 28);
     ctx.strokeStyle = '#3a2b18'; ctx.lineWidth = 1;
     ctx.strokeRect(g.x - (hz ? 14 : 5), g.y - (hz ? 5 : 14), hz ? 28 : 10, hz ? 10 : 28);
   }
-  if (ratio < 0.5) {                     // cracks
-    ctx.strokeStyle = 'rgba(20,10,10,0.7)'; ctx.lineWidth = 1.2;
-    const n = Math.floor((1 - ratio) * 16);
-    for (let k = 0; k < n; k++) { const p = perimPoint(k * 0.0617 + 0.03, 0); ctx.beginPath(); ctx.moveTo(p.x - 3, p.y - 2); ctx.lineTo(p.x + 1, p.y + 1); ctx.lineTo(p.x + 3, p.y - 3); ctx.stroke(); }
+}
+function drawDirection() {
+  const d = S.hordeDir;
+  if (d < 0) return;
+  const t = performance.now() / 1000, a = 0.45 + 0.35 * Math.sin(t * 4);
+  const ang = SIDE_ANG[d];
+  const ex = CX + Math.cos(ang) * (W / 2 - 34), ey = CY + Math.sin(ang) * (H / 2 - 30);
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang + Math.PI);
+  ctx.fillStyle = `rgba(255,93,93,${a})`;
+  for (let i = 0; i < 3; i++) {
+    const o = i * 12 - ((t * 20) % 12);
+    ctx.beginPath(); ctx.moveTo(o + 10, 0); ctx.lineTo(o, -10); ctx.lineTo(o + 4, 0); ctx.lineTo(o, 10); ctx.closePath(); ctx.fill();
   }
+  ctx.restore();
+  ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lx = CX + Math.cos(ang) * (W / 2 - 74), ly = CY + Math.sin(ang) * (H / 2 - 56);
+  ctx.fillStyle = 'rgba(10,12,15,0.7)'; ctx.fillRect(lx - 34, ly - 8, 68, 16);
+  ctx.fillStyle = `rgba(255,140,140,${0.6 + a * 0.4})`; ctx.fillText('HORDE', lx, ly);
+}
+function drawBossBar() {
+  const b = Z.find(z => ZT[z.type].boss && !z.dead);
+  if (!b) return;
+  const w = 360, x = CX - w / 2, y = 14, r = clamp(b.hp / b.max, 0, 1);
+  ctx.fillStyle = 'rgba(10,12,15,0.85)'; ctx.fillRect(x - 6, y - 4, w + 12, 26);
+  ctx.fillStyle = '#2a1a33'; ctx.fillRect(x, y + 10, w, 8);
+  ctx.fillStyle = '#b25ad8'; ctx.fillRect(x, y + 10, w * r, 8);
+  ctx.font = '800 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#e8d2ff';
+  ctx.fillText(`BEHEMOTH  ${fmt(b.hp)} / ${fmt(b.max)}`, CX, y + 3);
 }
 function drawBuildings() {
   const t = performance.now() / 1000;
@@ -1150,9 +1660,22 @@ function drawBuildings() {
     const unpowered = BD[b.t].pw > 0 && econ && econ.pe < 0.99;
     drawIcon(b.t, col, t, i, unpowered);
     ctx.restore();
-    for (let k = 0; k < b.l; k++) { ctx.fillStyle = 'rgba(242,193,78,0.95)'; ctx.fillRect(c.x - 20 + k * 6, c.y + 19, 4, 3); }
+    drawPips(c.x, c.y + 19, b.l);
     if (unpowered && Math.sin(t * 6) > 0) { ctx.fillStyle = '#47c6e6'; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ϟ!', c.x + 17, c.y - 17); }
   }
+}
+function drawPips(x, y, l) {
+  const n = Math.min(l, 5);
+  for (let k = 0; k < n; k++) { ctx.fillStyle = 'rgba(242,193,78,0.95)'; ctx.fillRect(x - 20 + k * 6, y, 4, 3); }
+  if (l > 5) { ctx.fillStyle = '#ff8a5c'; for (let k = 0; k < l - 5; k++) ctx.fillRect(x - 20 + k * 6, y - 4, 4, 3); }
+}
+function turretHead(i, base, barrel, len, w) {
+  const st = T[i] || { ang: -Math.PI / 2, flash: 0 };
+  ctx.fillStyle = base; ctx.beginPath(); ctx.arc(0, -6, 9, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(0, -6); ctx.rotate(st.ang);
+  ctx.fillStyle = barrel; ctx.fillRect(0, -w / 2, len, w);
+  if (st.flash > 0) { ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(len + 2, 0, 4, 0, TAU); ctx.fill(); }
+  ctx.restore();
 }
 function drawIcon(type, col, t, i, unpowered) {
   ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -1176,23 +1699,34 @@ function drawIcon(type, col, t, i, unpowered) {
       ctx.globalAlpha = 1;
       break;
     case 'shop': {
-      const a = unpowered ? 0 : t * 1.5;
-      ctx.save(); ctx.rotate(a); ctx.fillStyle = col;
+      ctx.save(); ctx.rotate(unpowered ? 0 : t * 1.5); ctx.fillStyle = col;
       for (let k = 0; k < 8; k++) { ctx.rotate(TAU / 8); ctx.fillRect(-2.5, -14, 5, 6); }
       ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
       ctx.fillStyle = '#20252c'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
       ctx.restore();
       break;
     }
-    case 'tower': {
-      const st = T[i] || { ang: -Math.PI / 2, flash: 0 };
+    case 'tower':
       ctx.fillStyle = '#4b535d'; ctx.fillRect(-15, -15, 30, 30);
       ctx.strokeStyle = '#2c3138'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-15, -15); ctx.lineTo(15, 15); ctx.moveTo(15, -15); ctx.lineTo(-15, 15); ctx.stroke();
-      ctx.fillStyle = '#8a95a3'; ctx.beginPath(); ctx.arc(0, -6, 9, 0, TAU); ctx.fill();
-      ctx.save(); ctx.translate(0, -6); ctx.rotate(st.ang);
-      ctx.fillStyle = '#d6dde5'; ctx.fillRect(0, -2.5, 16, 5);
-      if (st.flash > 0) { ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(18, 0, 4, 0, TAU); ctx.fill(); }
-      ctx.restore();
+      turretHead(i, '#8a95a3', '#d6dde5', 16, 5);
+      break;
+    case 'shotgun':
+      ctx.fillStyle = '#5a4434'; ctx.beginPath(); ctx.arc(0, 2, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#2c2018'; ctx.lineWidth = 1; ctx.stroke();
+      turretHead(i, '#a87a55', '#ffb27a', 12, 9);
+      break;
+    case 'sniper':
+      ctx.fillStyle = '#2f3d4a'; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(15, 14); ctx.lineTo(-15, 14); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#7fd4ff'; ctx.lineWidth = 1; ctx.stroke();
+      turretHead(i, '#4f6b80', '#c9f0ff', 22, 3);
+      break;
+    case 'flame': {
+      ctx.fillStyle = '#4a2a22'; ctx.fillRect(-14, -10, 28, 24);
+      ctx.fillStyle = '#d9b44a'; ctx.fillRect(-12, 4, 8, 8); ctx.fillRect(4, 4, 8, 8);
+      turretHead(i, '#8a3b2c', '#ff7a4c', 14, 7);
+      const st = T[i];
+      if (st && st.firing) { ctx.fillStyle = 'rgba(255,140,60,0.5)'; ctx.beginPath(); ctx.arc(0, -6, 11 + Math.random() * 3, 0, TAU); ctx.fill(); }
       break;
     }
     case 'barr':
@@ -1235,7 +1769,7 @@ function drawHQ(x, y, l, t) {
   ctx.fillStyle = '#e8edf2'; ctx.fillRect(0, -3, 18, 6);
   if (hqGun.flash > 0) { ctx.fillStyle = '#fff2a8'; ctx.beginPath(); ctx.arc(20, 0, 5, 0, TAU); ctx.fill(); }
   ctx.restore();
-  for (let k = 0; k < l; k++) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(x - 20 + k * 6, y + 21, 4, 3); }
+  drawPips(x, y + 21, l);
   const hm = hqMax();
   if (S.hqHp < hm - 1) {
     const r = clamp(S.hqHp / hm, 0, 1);
@@ -1256,9 +1790,13 @@ function drawZombies() {
     }
     ctx.fillStyle = z.hit > 0 ? '#ffffff' : d.col;
     ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.5;
-    if (z.type === 'brute') {
-      ctx.rotate(ang); rr(-z.r, -z.r, z.r * 2, z.r * 2, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#6a6f78'; ctx.fillRect(-z.r + 3, -z.r + 2, 5, z.r * 2 - 4);
+    if (z.type === 'brute' || z.type === 'behemoth') {
+      ctx.rotate(ang); rr(-z.r, -z.r, z.r * 2, z.r * 2, z.type === 'behemoth' ? 7 : 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6a6f78'; ctx.fillRect(-z.r + 3, -z.r + 2, z.r * 0.4, z.r * 2 - 4);
+      if (z.type === 'behemoth') {
+        ctx.fillStyle = '#8a8f98'; ctx.fillRect(-z.r * 0.2, -z.r + 2, z.r * 0.35, z.r * 2 - 4);
+        ctx.strokeStyle = 'rgba(200,120,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, z.r + 4 + Math.sin(z.wob) * 2, 0, TAU); ctx.stroke();
+      }
       ctx.fillStyle = '#ffdd55'; ctx.fillRect(z.r - 5, -4, 2, 2); ctx.fillRect(z.r - 5, 2, 2, 2);
     } else if (z.type === 'bloater') {
       const pr = z.r + Math.sin(z.wob * 1.5) * 1.2;
@@ -1272,12 +1810,12 @@ function drawZombies() {
       ctx.fillStyle = '#1b1b10';
       const ex = Math.cos(ang) * z.r * 0.45, ey = Math.sin(ang) * z.r * 0.45, px = -Math.sin(ang) * 2.2, py = Math.cos(ang) * 2.2;
       ctx.fillRect(ex + px - 1, ey + py - 1, 2, 2); ctx.fillRect(ex - px - 1, ey - py - 1, 2, 2);
-      ctx.strokeStyle = d.col; ctx.lineWidth = 2;             // reaching arms
+      ctx.strokeStyle = d.col; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(px * 1.6, py * 1.6); ctx.lineTo(px * 1.6 + Math.cos(ang) * (z.r + 3), py * 1.6 + Math.sin(ang) * (z.r + 3));
       ctx.moveTo(-px * 1.6, -py * 1.6); ctx.lineTo(-px * 1.6 + Math.cos(ang) * (z.r + 3), -py * 1.6 + Math.sin(ang) * (z.r + 3)); ctx.stroke();
     }
     ctx.restore();
-    if (z.hp < z.max) {
+    if (z.hp < z.max && !d.boss) {
       const w = z.r * 2 + 6, r = clamp(z.hp / z.max, 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(z.x - w / 2, z.y - z.r - 7, w, 3);
       ctx.fillStyle = r > 0.5 ? '#9be36b' : r > 0.25 ? '#f2c14e' : '#ff5d5d'; ctx.fillRect(z.x - w / 2, z.y - z.r - 7, w * r, 3);
@@ -1288,7 +1826,7 @@ function drawSurvivors() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   for (const s of S.survivors) {
     const col = ROLES[s.role].c;
-    const resting = s.st === 'rest' || s.st === 'shelter';
+    const resting = s.st === 'rest' || s.st === 'shelter' || s.st === 'heal' || s.st === 'toHeal';
     let bob = 0;
     if (s.st === 'farm') bob = Math.abs(Math.sin(s.anim * 5)) * -2;
     else if (s.path.length) bob = Math.abs(Math.sin(s.anim * 10)) * -1.2;
@@ -1302,16 +1840,17 @@ function drawSurvivors() {
       ctx.strokeStyle = '#fff2a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(s.ang) * 11, y + Math.sin(s.ang) * 11); ctx.stroke();
     }
     ctx.globalAlpha = resting ? 0.6 : 1;
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = s.hurtT > 0 ? '#ff4040' : col; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#0d0f12'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = '#f1d3b3'; ctx.beginPath(); ctx.arc(x, y - 1, 2.2, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
+    if (s.hp < 100) { ctx.fillStyle = '#ff5d5d'; ctx.fillRect(x + 4, y - 7, 5, 1.6); ctx.fillRect(x + 5.7, y - 8.7, 1.6, 5); }
     if (s.st === 'scavBack') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x + 3, y - 2, 6, 6); ctx.strokeStyle = '#3d2a17'; ctx.lineWidth = 1; ctx.strokeRect(x + 3, y - 2, 6, 6); }
     const tag = STATE_INFO[s.st] ? STATE_INFO[s.st][0] : '';
     ctx.font = '700 8px system-ui';
     const tw = ctx.measureText(tag).width + 6;
     ctx.fillStyle = 'rgba(10,12,15,0.78)'; ctx.fillRect(x - tw / 2, y - 18, tw, 10);
-    ctx.fillStyle = tag === 'Zz' ? '#c9b6ff' : col; ctx.fillText(tag, x, y - 10);
+    ctx.fillStyle = tag === 'Zz' ? '#c9b6ff' : tag === 'INJ' ? '#ff8080' : col; ctx.fillText(tag, x, y - 10);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 6, y + 8, 12, 2);
     ctx.fillStyle = s.energy > 0.35 ? '#7fd4ff' : '#ff9b5d'; ctx.fillRect(x - 6, y + 8, 12 * clamp(s.energy, 0, 1), 2);
   }
@@ -1319,8 +1858,9 @@ function drawSurvivors() {
 function drawProjectiles() {
   ctx.lineCap = 'round';
   for (const p of P) {
-    ctx.strokeStyle = p.col; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(p.px - (p.x - p.px) * 1.5, p.py - (p.y - p.py) * 1.5); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.strokeStyle = p.col; ctx.lineWidth = p.pierce ? 1.5 : 2;
+    const k = p.pierce ? 4 : 1.5;
+    ctx.beginPath(); ctx.moveTo(p.px - (p.x - p.px) * k, p.py - (p.y - p.py) * k); ctx.lineTo(p.x, p.y); ctx.stroke();
   }
   ctx.lineCap = 'butt';
 }
@@ -1328,7 +1868,9 @@ function drawFX() {
   for (const f of FX) {
     if (f.decal) continue;
     ctx.globalAlpha = clamp(f.life / f.max, 0, 1);
-    ctx.fillStyle = f.col; ctx.fillRect(f.x - f.sz / 2, f.y - f.sz / 2, f.sz, f.sz);
+    ctx.fillStyle = f.col;
+    if (f.fl) { ctx.beginPath(); ctx.arc(f.x, f.y, f.sz * (0.6 + f.life / f.max), 0, TAU); ctx.fill(); }
+    else ctx.fillRect(f.x - f.sz / 2, f.y - f.sz / 2, f.sz, f.sz);
   }
   ctx.globalAlpha = 1;
 }
@@ -1342,7 +1884,7 @@ function drawNight() {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   };
   light(CX, CY, 150, 0.16 * nightAmt);
-  for (let i = 0; i < 25; i++) { const b = S.slots[i]; if (b && b.t === 'tower') { const c = slotC(i); light(c.x, c.y, 85, 0.13 * nightAmt); } }
+  for (let i = 0; i < 25; i++) { const b = S.slots[i]; if (b && isTurret(b.t)) { const c = slotC(i); light(c.x, c.y, 85, 0.13 * nightAmt); } }
   for (const g of GATES) light(g.x, g.y, 40, 0.08 * nightAmt);
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -1351,12 +1893,16 @@ function drawSelection() {
   const c = slotC(sel), b = S.slots[sel];
   ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; rr(c.x - 29, c.y - 29, 58, 58, 8); ctx.stroke();
   let range = 0;
-  if (b && b.t === 'tower') range = towerRange(b.l);
+  if (b && isTurret(b.t)) range = towerRange(b.t, b.l);
   if (b && b.t === 'hq') range = hqRange();
   if (range) {
     ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(242,193,78,0.55)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(c.x, c.y, range, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(242,193,78,0.04)'; ctx.fill();
+  }
+  if (b && b.t === 'barr') {
+    ctx.strokeStyle = 'rgba(242,193,78,0.8)'; ctx.lineWidth = 4;
+    for (const k of SLOT_SIDES[sel]) { const a = sidePoint(k, 0, -1), z = sidePoint(k, 1, -1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(z.x, z.y); ctx.stroke(); }
   }
 }
 function drawTexts() {
@@ -1370,26 +1916,50 @@ function drawTexts() {
 }
 
 // ---------------------------------------------------------------- UI
-let tab = 'build', lastPanel = '', lastLog = '';
+let tab = 'build', lastPanel = '', lastLog = '', tipRes = null, lastHL = null, histT = 0;
 const chipEls = {};
 function buildResbar() {
   const bar = $('#resbar');
-  bar.innerHTML = RES.map(k => `<div class="chip" id="chip-${k}" style="--c:${RI[k].c}" title="${RI[k].name}">
+  bar.innerHTML = RES.map(k => `<div class="chip" id="chip-${k}" data-res="${k}" style="--c:${RI[k].c}">
       <div class="top"><span class="ico">${RI[k].ico}</span><span class="nm">${RI[k].name}</span><span class="val">0</span></div>
       <div class="bot"><span class="cap">/ 0</span><span class="rate zero">+0/s</span></div></div>`).join('');
   for (const k of RES) {
     const el = $('#chip-' + k);
     chipEls[k] = { el, val: el.querySelector('.val'), cap: el.querySelector('.cap'), rate: el.querySelector('.rate') };
+    el.addEventListener('mouseenter', () => { tipRes = k; renderTip(); });
+    el.addEventListener('mouseleave', () => { tipRes = null; renderTip(); });
+    el.addEventListener('click', () => { tipRes = tipRes === k ? null : k; renderTip(); });
   }
 }
 function displayRates() {
-  const r = econ;
-  const c = caps();
+  const r = econ, c = caps();
   const ammoEff = S.res.ammo >= c.ammo - 0.01 ? 0 : (S.res.scrap <= 0.01 ? Math.min(r.ammoRate, r.scrapProd) : r.ammoRate);
   return {
-    scrap: (S.res.scrap >= c.scrap - 0.01 ? 0 : r.scrapProd) - ammoEff,
+    scrap: (S.res.scrap >= c.scrap - 0.01 ? 0 : r.scrapProd) - ammoEff, ammoEff,
     food: r.food, ammo: ammoEff - ammoUseEMA, power: r.power, intel: r.intel,
   };
+}
+function renderTip() {
+  const tip = $('#tip');
+  if (!tipRes) { tip.style.display = 'none'; return; }
+  const k = tipRes, dr = displayRates(), c = caps();
+  let lines = econ.br[k].filter(l => Math.abs(l[1]) > 0.004);
+  if (k === 'scrap' && dr.ammoEff > 0.004) lines = lines.concat([['Ammo Workshop (converting)', -dr.ammoEff]]);
+  if (k === 'ammo') { lines = [['Ammo Workshop', dr.ammoEff]]; if (ammoUseEMA > 0.004) lines.push(['Turrets and guards firing', -ammoUseEMA]); }
+  const notes = [];
+  if (k === 'power' && econ.pe < 0.99) notes.push(`Brownout: power users run at ${Math.round(econ.pe * 100)}%.`);
+  if (k === 'food' && econ.starving) notes.push('Starving: scavenging and fighting at 50%.');
+  if (S.res[k] >= c[k] * 0.999) notes.push('Storage full: production is being wasted. Build a Storage Depot or upgrade the HQ.');
+  if (k === 'intel') notes.push('Cleared waves and Behemoth kills also give Intel.');
+  const pm = prodMult();
+  if (pm !== 1 && k !== 'ammo') notes.push(`Includes x${pm.toFixed(2)} from Beacons and sector conditions.`);
+  tip.innerHTML = `<div class="tt" style="color:${RI[k].c}">${RI[k].name}: ${fmtR(dr[k])}</div>` +
+    (lines.length ? lines.map(l => `<div class="tl"><span>${esc(l[0])}</span><b class="${l[1] >= 0 ? 'pos' : 'neg'}">${fmtR(l[1])}</b></div>`).join('') : '<div class="tl sub">No sources yet</div>') +
+    notes.map(n => `<div class="tn">${esc(n)}</div>`).join('');
+  const r = chipEls[k].el.getBoundingClientRect();
+  tip.style.display = 'block';
+  tip.style.left = Math.min(r.left, window.innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (r.bottom + 6) + 'px';
 }
 function uiTick() {
   const c = caps(), dr = displayRates();
@@ -1402,52 +1972,79 @@ function uiTick() {
     e.rate.className = 'rate ' + (rv > 0.005 ? 'pos' : rv < -0.005 ? 'neg' : 'zero');
     e.el.classList.toggle('full', v >= c[k] * 0.9);
   }
-  let title = '';
-  if (econ.pe < 0.99) title += `Brownout: power at ${Math.round(econ.pe * 100)}%. `;
-  if (econ.starving) title += 'Starving: work speed halved.';
   chipEls.power.el.style.borderColor = econ.pe < 0.99 ? 'var(--danger)' : '';
   chipEls.food.el.style.borderColor = econ.starving ? 'var(--danger)' : '';
-  chipEls.power.el.title = econ.pe < 0.99 ? title : 'Power';
+  if (tipRes) renderTip();
   // wave bar
-  const ph = $('#phase'), wt = $('#wtext'), wp = $('#wprog'), be = $('#btnEarly');
+  const ph = $('#phase'), wt = $('#wtext'), wp = $('#wprog'), be = $('#btnEarly'), ba = $('#btnAuto');
+  const badge = (S.hard ? '<small>HARD MODE</small>' : '') + (S.wave % 5 === 0 ? '<small>BOSS NIGHT</small>' : '');
+  const from = S.hordeDir >= 0 ? `from the <b style="color:#ff9c9c">${SIDE_NAME[S.hordeDir].toUpperCase()}</b>` : 'from <b>all sides</b>';
   if (S.phase === 'day') {
-    ph.className = 'day'; ph.textContent = '☀ DAY ' + S.wave;
-    const preview = waveList(S.wave), counts = {};
-    preview.forEach(t => counts[t] = (counts[t] || 0) + 1);
+    const phH = '☀ DAY ' + S.wave + badge;
+    if (ph.dataset.h !== phH) { ph.innerHTML = phH; ph.dataset.h = phH; }
+    ph.className = 'day';
+    const counts = waveCounts(S.wave);
     const desc = Object.keys(counts).map(t => `${counts[t]} ${ZT[t].name}${counts[t] > 1 ? 's' : ''}`).join(', ');
-    wt.innerHTML = `Horde arrives in <b>${fmtTime(S.dayTimer)}</b> <span style="opacity:.75">(${desc})</span>`;
+    wt.innerHTML = `Horde ${from} in <b>${fmtTime(S.dayTimer)}</b> <span style="opacity:.75">(${desc})</span>`;
     wp.style.width = (100 * (1 - S.dayTimer / S.dayLen)).toFixed(1) + '%';
     wp.style.background = 'var(--accent)';
     const bonus = Math.round(75 * clamp(S.dayTimer / S.dayLen, 0, 1));
     be.disabled = false; be.textContent = `Trigger Horde Early (+${bonus}%)`;
   } else {
-    ph.className = 'night'; ph.textContent = '☾ NIGHT ' + S.wave;
+    const phH = '☾ NIGHT ' + S.wave + badge;
+    if (ph.dataset.h !== phH) { ph.innerHTML = phH; ph.dataset.h = phH; }
+    ph.className = 'night';
     const left = Z.length + night.queue.length;
-    wt.innerHTML = `<b>${left}</b> zombies remaining${S.earlyBonus > 1.001 ? ` <span style="color:var(--accent)">(+${Math.round((S.earlyBonus - 1) * 100)}% reward)</span>` : ''}${S.wall <= 0 ? ' <b style="color:var(--danger)">WALL BREACHED</b>' : ''}`;
+    const br = [0, 1, 2, 3].filter(k => S.walls[k] <= 0).map(k => SIDE_NAME[k].toUpperCase());
+    wt.innerHTML = `<b>${left}</b> zombies remaining, ${from}${S.earlyBonus > 1.001 ? ` <span style="color:var(--accent)">(+${Math.round((S.earlyBonus - 1) * 100)}% reward)</span>` : ''}${br.length ? ` <b style="color:var(--danger)">${br.join(' + ')} WALL BREACHED</b>` : ''}`;
     wp.style.width = (100 * (1 - left / Math.max(1, night.total))).toFixed(1) + '%';
     wp.style.background = '#8fa8ff';
     be.disabled = true; be.textContent = 'Horde in progress';
   }
-  const wr = clamp(S.wall / wallMax(), 0, 1), hr = clamp(S.hqHp / hqMax(), 0, 1);
+  ba.style.display = autoUnlocked() ? '' : 'none';
+  ba.classList.toggle('on', S.autoHorde);
+  const why = S.autoHorde && S.phase === 'day' ? autoReady() : '';
+  ba.textContent = 'Auto: ' + (S.autoHorde ? (why ? 'Waiting' : 'On') : 'Off');
+  ba.title = S.autoHorde ? (why ? `Auto-horde is waiting: ${why}.` : 'Auto-horde will start the next horde early once 5 seconds of day have passed.') : 'Automatically start the horde early when your defenses are ready (A)';
+  const wr = minWallRatio(), hr = clamp(S.hqHp / hqMax(), 0, 1);
   $('#wallbar').style.width = (wr * 100).toFixed(1) + '%';
   $('#wallbar').style.background = wr > 0.5 ? '#9aa6b4' : wr > 0.2 ? '#f2c14e' : '#ff5d5d';
   $('#hqbar').style.width = (hr * 100).toFixed(1) + '%';
   $('#hqbar').style.background = hr > 0.5 ? '#5fc46a' : hr > 0.25 ? '#f2c14e' : '#ff5d5d';
-  // goals
   checkGoals();
-  // dynamic panel bits
   refreshPanel(false);
   for (const el of document.querySelectorAll('#panel [data-act]')) el.disabled = !canDo(el.dataset.act, el.dataset.arg);
   for (const el of document.querySelectorAll('#panel .cost')) el.classList.toggle('lack', S.res[el.dataset.r] + 1e-6 < +el.dataset.a);
   const ro = $('#roster'); if (ro) ro.innerHTML = rosterHTML();
   const stt = $('#statsbox'); if (stt) stt.innerHTML = statsHTML();
+  const hc = $('#histcv'); if (hc && performance.now() - histT > 1000) { histT = performance.now(); drawHist(hc); }
   const rdot = document.querySelector('[data-tab="research"]');
-  const canR = RS.some(r => canDo('research', r.id));
-  const rh = 'Research' + (canR ? '<span class="dot"></span>' : '');
+  const rh = 'Research' + (RS.some(r => canDo('research', r.id)) ? '<span class="dot"></span>' : '');
   if (rdot.innerHTML !== rh) rdot.innerHTML = rh;
+  const sdot = document.querySelector('[data-tab="sector"]');
+  const sh = 'Sector' + (PERKS.some(p => canDo('perk', p.id)) || canDo('evac') ? '<span class="dot"></span>' : '');
+  if (sdot.innerHTML !== sh) sdot.innerHTML = sh;
   const logH = logLines.map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   if (logH !== lastLog) { $('#log').innerHTML = logH; lastLog = logH; }
   $('#btnSound').textContent = 'Sound: ' + (S.sound ? 'On' : 'Off');
+  applyHighlight();
+  ambience();
+}
+function applyHighlight() {
+  if (lastHL && !lastHL.isConnected) lastHL = null;
+  let target = null;
+  if (S.tutorial && !$('#modal').classList.contains('on')) {
+    const g = GOALS[S.goal];
+    const selr = g && g.hl ? g.hl() : null;
+    if (selr) target = document.querySelector(selr);
+  }
+  if (target === lastHL) return;
+  if (lastHL) lastHL.classList.remove('hl');
+  if (target) {
+    target.classList.add('hl');
+    if (target.closest('#panel')) { const pr = $('#panel').getBoundingClientRect(), tr = target.getBoundingClientRect(); if (tr.top < pr.top || tr.bottom > pr.bottom) target.scrollIntoView({ block: 'nearest' }); }
+  }
+  lastHL = target;
 }
 function checkGoals() {
   const g = GOALS[S.goal];
@@ -1480,42 +2077,46 @@ function buildHTML() {
   if (sel >= 0 && S.slots[sel]) {
     const b = S.slots[sel], isHQ = b.t === 'hq';
     const name = isHQ ? 'Command Post (HQ)' : BD[b.t].name;
-    const ml = maxLevel(b.t);
+    const ml = maxLevel(b.t), top = isHQ ? HQ_MAX : B_MAX;
     const cur = isHQ ? hqInfo(b.l) : BD[b.t].info(b.l);
-    const nxt = b.l < 5 ? (isHQ ? hqInfo(b.l + 1) : BD[b.t].info(b.l + 1)) : null;
+    const nxt = b.l < top ? (isHQ ? hqInfo(b.l + 1) : BD[b.t].info(b.l + 1)) : null;
     const pw = !isHQ && BD[b.t].pw ? `<div class="sub">Uses ${f1(BD[b.t].pw * b.l)} Power/s</div>` : '';
+    const sides = b.t === 'barr' ? `<div class="sub" style="color:var(--accent)">Protects the ${SLOT_SIDES[sel].map(k => SIDE_NAME[k]).join(' and ')} wall${SLOT_SIDES[sel].length > 1 ? ' (75% each)' : ''}.</div>` : '';
     h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">${name}<span class="lvl">LV ${roman(b.l)}</span></div>
-      <div class="sub">${cur}</div>${pw}</div><button class="btn sm" data-act="deselect">✕</button></div>`;
+      <div class="sub">${cur}</div>${pw}${sides}</div><button class="btn sm" data-act="deselect" title="Esc">✕</button></div>`;
     if (nxt) {
       h += `<div class="sub" style="margin-top:6px">Next: <span style="color:var(--text)">${nxt}</span></div>`;
       if (b.l >= ml) h += `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(b.l)} to upgrade further.</div>`;
       h += `<div class="row" style="margin-top:6px"><div class="grow costs">${costStr(buildCost(b.t, b.l))}</div>
-        <button class="btn pri sm" data-act="upgrade" data-arg="${sel}">Upgrade to ${roman(b.l + 1)}</button></div>`;
+        <div class="btnrow"><button class="btn pri sm" data-act="upgrade" data-arg="${sel}" title="U">Upgrade to ${roman(b.l + 1)}</button>
+        <button class="btn sm" data-act="upgradeN" data-arg="${sel}:5" title="Upgrade up to 5 levels while affordable">x5</button>
+        <button class="btn sm" data-act="upgradeN" data-arg="${sel}:99" title="Shift+U: upgrade as far as you can afford">Max</button></div></div>`;
     } else h += `<div class="sub" style="margin-top:6px;color:var(--accent)">Maximum level reached.</div>`;
     if (!isHQ) h += `<div class="row" style="margin-top:6px"><div class="grow sub">Refund: ${Object.entries(refundOf(b)).map(([k, v]) => `${fmt(v)} ${RI[k].name}`).join(', ')}</div><button class="btn red sm" data-act="sell" data-arg="${sel}">Demolish</button></div>`;
     h += `</div>`;
   } else if (sel >= 0) {
-    h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">Empty slot selected</div><div class="sub">Pick a structure below to build it here.</div></div><button class="btn sm" data-act="deselect">✕</button></div></div>`;
+    const sides = SLOT_SIDES[sel].map(k => SIDE_NAME[k]).join(' and ');
+    h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">Empty slot selected</div><div class="sub">Pick a structure below to build it here. A Barricade here would protect the ${sides} wall.</div></div><button class="btn sm" data-act="deselect">✕</button></div></div>`;
   } else {
-    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot.</div>`;
+    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot. Keys 1-9, 0, -, = build.</div>`;
   }
   h += `<h3>Structures</h3>`;
-  for (const t of BUILD_ORDER) {
-    const d = BD[t], n = S.slots.filter(b => b && b.t === t).length;
-    h += `<div class="card"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
-      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''}</div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
-      <div class="costs">${costStr(buildCost(t, 0))}</div></div>
+  BUILD_ORDER.forEach((t, idx) => {
+    const d = BD[t], n = S.slots.filter(b => b && b.t === t).length, locked = hqL() < d.hq;
+    h += `<div class="card${locked ? ' locked' : ''}"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
+      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx]}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
+      ${locked ? `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(d.hq)}</div>` : `<div class="costs">${costStr(buildCost(t, 0))}</div>`}</div>
       <button class="btn sm" data-act="build" data-arg="${t}">Build</button></div></div>`;
-  }
+  });
   return h;
 }
 function hqInfo(l) {
-  return `+${l} Scrap/s, +${f1(0.5 * l)} Power/s, gun ${f1(6 * Math.pow(1.5, l - 1) * dmgMult())} dmg, ${300 * l} HP, buildings up to LV ${roman(Math.min(5, l + 1))}`;
+  return `+${l} Scrap/s, +${f1(0.5 * l)} Power/s, gun ${f1(6 * Math.pow(1.45, l - 1) * dmgMult())} dmg, ${300 * l} HP, buildings up to LV ${roman(Math.min(B_MAX, l + 1))}`;
 }
 function survHTML() {
   const cap = popCap(), n = S.survivors.length;
   let h = `<div class="card"><div class="row"><div class="grow"><div class="nm2">Population ${n} / ${cap}</div>
-    <div class="sub">${n >= cap ? 'Build a Shelter or upgrade the HQ for more room.' : 'Recruit survivors with Food. The cost rises with each recruit.'}</div>
+    <div class="sub">${n >= cap ? 'Build a Shelter or upgrade the HQ for more room.' : 'Recruit survivors with Food. Most arrive with a trait.'}</div>
     <div class="costs">${costStr(recruitCost())}</div></div><button class="btn pri sm" data-act="recruit">Recruit</button></div></div>`;
   h += `<h3>Job assignments</h3><div class="card">`;
   h += `<div class="roleRow"><span class="pip" style="background:${ROLES.idle.c}"></span><div class="grow"><div class="nm2">Idle</div><div class="sub">${ROLES.idle.desc}</div></div><div class="cnt">${roleCount('idle')}</div></div>`;
@@ -1524,20 +2125,24 @@ function survHTML() {
       <button class="btn sm" data-act="roleSub" data-arg="${r}">−</button><div class="cnt">${roleCount(r)}</div><button class="btn sm" data-act="roleAdd" data-arg="${r}">+</button></div>`;
   }
   h += `</div><h3>Roster</h3><div class="card roster" id="roster"></div>
-    <div class="sub">Survivors tire as they work and walk to a Shelter (or the HQ) to rest when their energy drops below 15%. Scavengers retreat inside the walls at night.</div>`;
+    <div class="sub">Survivors gain job levels (+8% output each, up to 10) by working. They tire and rest below 15% energy. Zombies at the wall or inside it can injure guards and repairers. Badly hurt survivors may die.</div>
+    <h3 style="margin-top:10px">Traits</h3><div class="card sub">${TRAIT_IDS.map(t => `<b style="color:#c9a96a">${TRAITS[t].name}</b>: ${TRAITS[t].desc}`).join('<br>')}</div>`;
   return h;
 }
 function rosterHTML() {
   return S.survivors.map(s => {
     const si = STATE_INFO[s.st] || ['', s.st];
-    const e = clamp(s.energy, 0, 1);
-    return `<div class="r"><span><span class="pip" style="background:${ROLES[s.role].c}"></span>${esc(s.name)}</span><span class="sub">${ROLES[s.role].name}</span><span>${si[1]}</span>
-      <div class="ebar"><i style="width:${(e * 100).toFixed(0)}%;background:${e > 0.35 ? '#7fd4ff' : '#ff9b5d'}"></i></div></div>`;
+    const e = clamp(s.energy, 0, 1), hp = clamp(s.hp, 0, 100) / 100;
+    const jl = s.role === 'idle' ? '' : ` Lv ${jobLv(s, s.role)}`;
+    return `<div class="r"><span><span class="pip" style="background:${ROLES[s.role].c}"></span>${esc(s.name)}${s.trait ? `<span class="tr">${TRAITS[s.trait].name}</span>` : ''}</span>
+      <span class="sub">${ROLES[s.role].name}${jl}</span><span class="st">${si[1]}</span>
+      <div title="Energy ${Math.round(e * 100)}%, Health ${Math.round(hp * 100)}%"><div class="ebar"><i style="width:${(e * 100).toFixed(0)}%;background:${e > 0.35 ? '#7fd4ff' : '#ff9b5d'}"></i></div>
+      <div class="ebar"><i style="width:${(hp * 100).toFixed(0)}%;background:${hp > 0.5 ? '#5fc46a' : '#ff5d5d'}"></i></div></div></div>`;
   }).join('');
 }
 function researchHTML() {
-  let h = `<div class="sub" style="margin-bottom:8px">Intel comes from Radio Towers and cleared waves. Research lasts until you evacuate.</div>`;
-  for (const tier of [1, 2, 3]) {
+  let h = `<div class="sub" style="margin-bottom:8px">Intel comes from Radio Towers, cleared waves and Behemoth kills. Research lasts until you evacuate.</div>`;
+  for (const tier of [1, 2, 3, 4]) {
     h += `<div class="tier"><h3>Tier ${roman(tier)}</h3>`;
     for (const r of RS.filter(q => q.tier === tier)) {
       const done = has(r.id), unlocked = r.req.every(has);
@@ -1551,25 +2156,54 @@ function researchHTML() {
   return h;
 }
 function sectorHTML() {
-  const b = beaconsFor(), cleared = S.wave - 1;
-  let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}</div>
-    <div class="kv" style="margin-top:6px"><span>Beacons</span><span style="color:var(--accent)">${S.meta.beacons}</span>
-    <span>Production bonus</span><span>+${S.meta.beacons * 10}%</span><span>Damage bonus</span><span>+${S.meta.beacons * 5}%</span>
-    <span>Horde toughness</span><span>+${(S.meta.sector - 1) * 12}%</span><span>Evacuations</span><span>${S.meta.evacs}</span></div></div>`;
-  h += `<h3>Evacuate to New Sector</h3><div class="card"><div class="sub">Relocate to a fresh sector. You lose buildings, resources, research and survivors, but earn <b>Beacons</b>: each gives a permanent +10% production and +5% damage. Unlocks after clearing wave 10.</div>
+  const b = beaconsFor(), cleared = S.wave - 1, md = MODS[S.mod];
+  let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}${S.hard ? '<span class="badge">HARD</span>' : ''}</div>
+    <div class="sub" style="margin-top:2px"><b style="color:var(--accent)">${md.name}:</b> ${md.desc}</div>
+    <div class="kv" style="margin-top:6px"><span>Unspent Beacons</span><span style="color:var(--accent)">${S.meta.beacons}</span>
+    <span>Beacons earned (all time)</span><span>${S.meta.earned || 0}</span>
+    <span>Horde toughness</span><span>+${Math.round((waveHpMult(1) - 1) * 100)}%</span><span>Evacuations</span><span>${S.meta.evacs}</span></div></div>`;
+  h += `<h3>Beacon upgrades</h3><div class="sub" style="margin-bottom:6px">Permanent across all sectors. Earn Beacons by evacuating.</div>`;
+  for (const p of PERKS) {
+    const l = perk(p.id), maxed = l >= p.max;
+    h += `<div class="card"><div class="row"><div class="grow"><div class="nm2">${p.name} <span class="sub">${l}/${p.max}</span></div>
+      <div class="sub">${l ? p.desc(l) : 'Not purchased'}${maxed ? '' : `<br>Next: <span style="color:var(--text)">${p.desc(l + 1)}</span>`}</div></div>
+      ${maxed ? '<span class="tag done">MAX</span>' : `<button class="btn sm" data-act="perk" data-arg="${p.id}">✦ ${p.cost(l)}</button>`}</div></div>`;
+  }
+  h += `<h3>Evacuate to New Sector</h3><div class="card"><div class="sub">Relocate to a fresh sector with a random condition. You lose buildings, resources, research and survivors, but earn <b>Beacons</b> to spend above. Unlocks after clearing wave 10. You can pick Hard mode for the next sector when you evacuate.</div>
     <div class="row" style="margin-top:8px"><div class="grow">${cleared >= 10 ? `Evacuating now earns <b style="color:var(--accent)">${b} Beacon${b === 1 ? '' : 's'}</b>` : `<span class="sub">Waves cleared: ${cleared} / 10</span>`}</div>
     <button class="btn pri sm" data-act="evac">Evacuate</button></div></div>`;
+  h += `<h3>Resources over time</h3><div class="card"><canvas id="histcv" width="680" height="300"></canvas><div class="sub">Last ${fmtTime(Math.max(1, S.hist.scrap.length) * 10)} of play, sampled every 10 seconds.</div></div>`;
   h += `<h3>Statistics</h3><div class="card" id="statsbox"></div>`;
   h += `<h3>Settings</h3><div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">
     <button class="btn sm" data-act="savenow">Save now</button>
+    <button class="btn sm" data-act="export">Export save</button>
+    <button class="btn sm" data-act="import">Import save</button>
+    <button class="btn sm" data-act="tutorial">Tutorial hints: ${S.tutorial ? 'On' : 'Off'}</button>
     <button class="btn red sm" data-act="reset">Reset Save</button></div>
-    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds. Offline progress runs for up to 8 hours at ${has('offline') ? 80 : 50}% efficiency, and waves pause while you're away.</div></div>`;
+    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div></div>`;
   return h;
+}
+function drawHist(c) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, rowH = h / RES.length;
+  g.clearRect(0, 0, w, h);
+  g.font = '600 20px system-ui'; g.textBaseline = 'middle';
+  RES.forEach((k, i) => {
+    const a = S.hist[k], y0 = i * rowH, top = y0 + 8, bot = y0 + rowH - 8;
+    g.fillStyle = '#9aa3ad'; g.textAlign = 'left'; g.fillText(RI[k].name, 0, y0 + rowH / 2);
+    g.fillStyle = RI[k].c; g.textAlign = 'right'; g.fillText(fmt(S.res[k]), w, y0 + rowH / 2);
+    g.strokeStyle = '#262c35'; g.lineWidth = 1; g.beginPath(); g.moveTo(110, bot); g.lineTo(w - 90, bot); g.stroke();
+    if (a.length < 2) return;
+    const mx = Math.max(1, ...a), x0 = 110, x1 = w - 90;
+    g.strokeStyle = RI[k].c; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath();
+    a.forEach((v, j) => { const x = x0 + (x1 - x0) * j / (a.length - 1), y = bot - (bot - top) * v / mx; if (j) g.lineTo(x, y); else g.moveTo(x, y); });
+    g.stroke();
+  });
 }
 function statsHTML() {
   return `<div class="kv"><span>Current wave</span><span>${S.wave}</span><span>Waves cleared</span><span>${S.stats.wavesCleared}</span>
     <span>Best wave (all sectors)</span><span>${S.meta.bestWave}</span><span>Zombies destroyed</span><span>${fmt(S.stats.kills)}</span>
-    <span>Early hordes triggered</span><span>${S.stats.early}</span><span>Overruns</span><span>${S.stats.overruns}</span>
+    <span>Behemoths destroyed</span><span>${S.stats.bosses}</span><span>Early hordes triggered</span><span>${S.stats.early}</span>
+    <span>Overruns</span><span>${S.stats.overruns}</span><span>Survivors lost</span><span>${S.stats.deaths}</span>
     <span>Time played (this sector)</span><span>${fmtTime(S.stats.playTime)}</span></div>`;
 }
 function log(msg, cls) { logLines.unshift({ msg, cls: cls || 'info' }); if (logLines.length > 8) logLines.length = 8; }
@@ -1580,14 +2214,22 @@ function toast(msg, cls) {
   setTimeout(() => el.remove(), 3200);
   const all = $('#toasts').children; if (all.length > 4) all[0].remove();
 }
-let modalBtns = [];
+let modalBtns = [], modalGen = 0;
 function showModal(title, body, btns) {
+  modalGen++;
   $('#mtitle').textContent = title; $('#mbody').innerHTML = body;
   modalBtns = btns;
   $('#mbtns').innerHTML = btns.map((b, i) => `<button class="btn ${b.cls || ''}" data-mi="${i}">${esc(b.label)}</button>`).join('');
   $('#modal').classList.add('on');
+  if (lastHL) { lastHL.classList.remove('hl'); lastHL = null; }
 }
 function closeModal() { $('#modal').classList.remove('on'); }
+function showKeys() {
+  const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
+    ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],
+    ['Space', 'Trigger the horde early'], ['A', 'Toggle auto-horde'], ['M', 'Toggle sound'], ['Esc', 'Close a dialog or clear the selection'], ['?', 'Show this list']];
+  showModal('Keyboard shortcuts', `<div class="keys">${rows.map(r => `<span><kbd>${r[0]}</kbd></span><span>${r[1]}</span>`).join('')}</div>`, [{ label: 'Close', cls: 'pri' }]);
+}
 
 // ---------------------------------------------------------------- input
 function canvasPos(e) {
@@ -1611,18 +2253,55 @@ document.addEventListener('click', e => {
   const tb = e.target.closest('[data-tab]');
   if (tb) { setTab(tb.dataset.tab); return; }
   const mb = e.target.closest('[data-mi]');
-  if (mb) { const b = modalBtns[+mb.dataset.mi]; closeModal(); if (b && b.fn) b.fn(); return; }
+  if (mb) {
+    const b = modalBtns[+mb.dataset.mi], gen = modalGen;
+    const r = b && b.fn ? b.fn() : undefined;
+    if (r !== false && modalGen === gen) closeModal();
+    return;
+  }
   const a = e.target.closest('[data-act]');
   if (a && !a.disabled) doAct(a.dataset.act, a.dataset.arg);
+  if (tipRes && !e.target.closest('.chip')) { tipRes = null; renderTip(); }
+});
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest && e.target.closest('textarea,input');
+  const modalOn = $('#modal').classList.contains('on');
+  if (e.key === 'Escape') { if (modalOn) closeModal(); else { sel = -1; refreshPanel(true); } return; }
+  if (typing || modalOn || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  const tabs = { q: 'build', w: 'surv', e: 'research', r: 'sector' };
+  if (tabs[k.toLowerCase()] && !e.shiftKey) { setTab(tabs[k.toLowerCase()]); return; }
+  const bi = BUILD_KEYS.indexOf(k);
+  if (bi >= 0) { doAct('build', BUILD_ORDER[bi]); return; }
+  if (k === ' ') { e.preventDefault(); triggerEarly(); uiTick(); return; }
+  if (k === 'u' && sel >= 0) { doAct('upgrade', String(sel)); return; }
+  if (k === 'U' && sel >= 0) { doAct('upgradeN', `${sel}:99`); return; }
+  if (k.toLowerCase() === 'a' && autoUnlocked()) { S.autoHorde = !S.autoHorde; toast('Auto-horde ' + (S.autoHorde ? 'on' : 'off')); uiTick(); return; }
+  if (k.toLowerCase() === 'm') { toggleSound(); return; }
+  if (k === '?' || k.toLowerCase() === 'h') { showKeys(); return; }
+  const mv = { ArrowUp: -GRID, ArrowDown: GRID, ArrowLeft: -1, ArrowRight: 1 }[k];
+  if (mv) {
+    e.preventDefault();
+    if (sel < 0) sel = HQ_SLOT;
+    else {
+      const r = Math.floor(sel / GRID), c = sel % GRID;
+      if ((mv === -1 && c > 0) || (mv === 1 && c < GRID - 1) || (mv === -GRID && r > 0) || (mv === GRID && r < GRID - 1)) sel += mv;
+    }
+    if (tab !== 'build') setTab('build'); else refreshPanel(true);
+    uiTick();
+  }
 });
 function setTab(t) {
   tab = t;
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('on', el.dataset.tab === t));
   refreshPanel(true); uiTick();
 }
+function toggleSound() { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); }
 $('#btnEarly').addEventListener('click', () => { triggerEarly(); uiTick(); });
-$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable', ok ? 'good' : 'warn'); });
-$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); });
+$('#btnAuto').addEventListener('click', () => { S.autoHorde = !S.autoHorde; uiTick(); });
+$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable. Use Export in the Sector tab.', ok ? 'good' : 'warn'); });
+$('#btnSound').addEventListener('click', toggleSound);
+$('#btnKeys').addEventListener('click', showKeys);
 window.addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -1631,9 +2310,9 @@ let lastT = performance.now(), uiAcc = 0;
 function frame(now) {
   let raw = (now - lastT) / 1000; lastT = now;
   if (raw > 2) {                       // tab was hidden: catch the economy up, keep waves paused
-    const before = Object.assign({}, S.res);
-    simulateOffline(Math.min(raw, OFFLINE_CAP), 1);
-    const g = Math.round(S.res.scrap - before.scrap);
+    const before = S.res.scrap;
+    simulateOffline(Math.min(raw, offlineCap()), 1);
+    const g = Math.round(S.res.scrap - before);
     toast(`Caught up ${fmtTime(raw)} away${g > 0 ? `: +${fmt(g)} Scrap` : ''}`, 'good');
     raw = 0;
   }
@@ -1652,29 +2331,22 @@ function boot() {
   const loaded = loadSave();
   let offlineReport = null;
   if (loaded) {
-    S = loaded;
-    resetTransient();
-    S.survivors.forEach(s => { initSurvivor(s); });
-    if (S.phase === 'night') { S.phase = 'day'; S.dayLen = Math.max(15, S.dayLen); S.dayTimer = 15; }
-    S.wall = clamp(S.wall, 0, wallMax()); S.hqHp = clamp(S.hqHp, 1, hqMax());
+    adopt(loaded);
     const away = Math.max(0, (Date.now() - (S.savedAt || Date.now())) / 1000);
     if (away > 30) {
       const before = Object.assign({}, S.res);
-      const eff = has('offline') ? 0.8 : 0.5;
-      const secs = Math.min(away, OFFLINE_CAP);
+      const eff = offlineEff(), secs = Math.min(away, offlineCap());
       simulateOffline(secs, eff);
-      if (away > 120) { S.wall = wallMax(); S.hqHp = hqMax(); }
-      for (const s of S.survivors) s.energy = Math.max(s.energy, 0.8);
-      offlineReport = { away, secs, eff, gains: Object.fromEntries(RES.map(k => [k, S.res[k] - before[k]])) };
+      if (away > 120) { for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k); S.hqHp = hqMax(); }
+      for (const s of S.survivors) { s.energy = Math.max(s.energy, 0.8); if (away > 120) s.hp = 100; }
+      offlineReport = { away, eff, gains: Object.fromEntries(RES.map(k => [k, S.res[k] - before[k]])) };
     }
     S.survivors.forEach(assign);
     log(`Welcome back to Sector ${S.meta.sector}.`, 'info');
   } else {
-    S = newState();
-    resetTransient();
-    seedSurvivors();
-    log('Tip: assign Juno (idle) to Guard in the Survivors tab.', 'info');
-    log('Tip: click an empty slot on the map, then Build.', 'info');
+    startSector(null, false);
+    log('Tip: press ? for keyboard shortcuts.', 'info');
+    log('Tip: follow the highlighted goal at the top of the sidebar.', 'info');
     log('Your survivors have claimed an abandoned depot. Night is coming.', 'info');
   }
   econ = computeRates(liveWorkers());
@@ -1686,13 +2358,13 @@ function boot() {
       const v = o.gains[k];
       return `<div class="gain"><span style="color:${RI[k].c}">${RI[k].ico} ${RI[k].name}</span><b class="${v > 0.5 ? 'pos' : v < -0.5 ? 'neg' : 'zero'}">${v >= 0 ? '+' : ''}${fmt(v)}</b></div>`;
     }).join('');
-    showModal('Welcome back, Commander', `<p>You were away for <b>${fmtTime(o.away)}</b>${o.away > OFFLINE_CAP ? ' (offline gains are capped at 8h)' : ''}. Your survivors kept working at ${Math.round(o.eff * 100)}% efficiency.</p>
-      ${rows}<p>The horde waited for you. Walls ${o.away > 120 ? 'are fully repaired' : 'are holding'}.</p>`, [{ label: 'Collect', cls: 'pri' }]);
+    showModal('Welcome back, Commander', `<p>You were away for <b>${fmtTime(o.away)}</b>${o.away > offlineCap() ? ` (offline gains are capped at ${fmtTime(offlineCap())})` : ''}. Your survivors kept working at ${Math.round(o.eff * 100)}% efficiency.</p>
+      ${rows}<p>The horde waited for you. ${o.away > 120 ? 'Walls are repaired and the wounded have recovered.' : 'Walls are holding.'}</p>`, [{ label: 'Collect', cls: 'pri' }]);
   } else if (!loaded) {
     showModal('HOLDFAST', `<p>The dead walk, but this depot has walls. Keep your survivors fed, armed and busy, and hold out night after night.</p>
       <p><b style="color:var(--text)">By day:</b> build in the slots around the Command Post and assign survivors to Scavenge, Farm, Guard or Repair.<br>
-      <b style="color:var(--text)">By night:</b> the horde attacks the wall. Watchtowers, guards and the HQ gun defend it.</p>
-      <p>Progress saves automatically and continues while you're away.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
+      <b style="color:var(--text)">By night:</b> the horde attacks a wall side. Scouts tell you which side it's coming from. Turrets, guards and the HQ gun defend it. Every 5th night a Behemoth comes.</p>
+      <p>Hover a resource to see where it comes from. Progress saves automatically and continues while you're away. Press <kbd>?</kbd> for shortcuts.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
   }
   save();
   setInterval(save, 5000);
