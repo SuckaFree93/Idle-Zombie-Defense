@@ -1,7 +1,7 @@
 # HOLDFAST: Idle Zombie Defense
-### Game Design Document (v2.0, prototype)
+### Game Design Document (v3.0)
 
-> **v2 note:** Section 8 describes the v2 systems. Where Section 8 and Sections 1–7 disagree, Section 8 wins: the wall now has four sides, Beacons are spent instead of giving a flat bonus, buildings go up to level X, and the HQ goes up to IX.
+> **v2/v3 note:** Sections 8 and 9 describe the v2 and v3 systems. Where they disagree with Sections 1–7, the later section wins: the wall now has four sides, Beacons are spent instead of giving a flat bonus, buildings go up to level X, and the HQ goes up to IX.
 
 ---
 
@@ -299,3 +299,63 @@ Each survivor is an autonomous agent with a **role** (player-assigned job) and a
 - **Resource history:** the Sector tab shows one sparkline per resource, sampled every 10 s for the last 30 minutes. The history is saved.
 - **Mobile layout:** below 980 px the sidebar stacks under the map. Below 640 px the chips go compact, the wave bar wraps, the legend hides and touch targets get larger. There's no horizontal overflow at 390 px.
 - **Night ambience:** when sound is on, a low detuned drone (two sawtooths through a 170 Hz low-pass) fades in with the darkness. Band-passed noise "groans" play every 4–9 s.
+
+---
+
+## 9. Version 3 Systems
+
+> Section 9 adds to Sections 1–8. The save format is now `v:3` (still under the `holdfast_save_v1` key). v1 and v2 saves load and gain the new fields with safe defaults.
+
+### 9.1 Content and variety
+- **Day events:** from wave 2 there is a 60% chance per day of one event, firing 30–70% of the way through the day.
+  - **Supply drop** (30): a crate lands outside the walls. Click it within 40 s for Scrap and Ammo, or a working scavenger picks it up after 12 s.
+  - **Trader caravan** (20): three random 1-for-1 trades, scaled by wave. Each can be made once.
+  - **Survivor at the gate** (20): a free recruit with a trait if there's room. There's a 15% chance they're infected, which causes an outbreak 20 s later.
+  - **Hidden cache** (15): instant Scrap and Intel.
+  - **Outbreak** (15, from wave 3): 2 + wave/4 Shamblers appear inside the walls next to a building.
+- **New zombies:**
+  - **Crawler** (wave 4+): small and fast. It has a 50% chance to dodge homing, non-piercing turret shots.
+  - **Spitter** (wave 6+): stops at range and lobs acid at the wall every 1.6 s. Guards and turrets have to reach it.
+  - **Screamer** (wave 8+): zombies within 75 px move 40% faster and hit the wall 25% harder.
+- **Expeditions:** send up to 3 idle survivors. The team size multiplies the loot (x1, x1.7, x2.3). Each survivor risks injury, and a quarter of that risk is death. Heroes can't die.
+
+  | Destination | Time | Risk | Loot |
+  |---|---|---|---|
+  | Ruined Mall | 2:00 | 15% | Scrap, Ammo |
+  | Abandoned Hospital | 3:00 | 20% | Food, Intel, full heal |
+  | Military Depot | 4:00 | 30% | Ammo, Scrap, 8% Beacon relic |
+
+- **Heroes** join after clearing waves 5, 10 and 15 (not in daily runs). They have a fixed trait, a 50% work bonus, and can't die.
+
+  | Hero | Job | Ability (key) | Effect | Cooldown |
+  |---|---|---|---|---|
+  | Sgt. Reyes | Guard | Barrage (Z) | Turrets, guards and the HQ fire twice as fast for 10 s | 90 s |
+  | Dr. Okafor | Repair | Field Surgery (X) | Heals everyone; +25% to every wall side and the HQ | 120 s |
+  | Rook | Scavenge | Flashbang (C) | Stuns every zombie for 5 s | 100 s |
+
+### 9.2 Long-term goals
+- **Achievements:** 18, each worth +2% production for good (up to +36%). They track lifetime kills, bosses, expeditions and a clean (no breach) wave 10+.
+- **Daily challenge:** a seeded run in a separate save slot with three of eight modifiers and a sector condition, the same for everyone on a given date. It has no Beacon upgrades and one life: an overrun ends the run. The best wave for each date is recorded in the main save. Leaving and coming back the same day resumes the run.
+  - Modifiers: Brute Force, Glass Walls, Famine, Swarm, Stockpile, Short Days, Marksmen, Eternal Fog.
+- **Wave 50 ending:** clearing wave 50 shows a "Sector Secured" screen and gives +10 Beacons once per sector. Play can continue. Two new goals cover waves 25 and 50.
+
+### 9.3 Game feel
+- **Lighting:** the sky blends through dawn (pink) and dusk (orange) instead of switching between day and night.
+- **Weather** rolls each dawn from wave 2:
+
+  | Weather | Odds | Effect |
+  |---|---|---|
+  | Clear | 40% | none |
+  | Rain | 20% | Food +20%, zombies 10% slower |
+  | Fog | 15% | turret range -25% |
+  | Storm | 12% | generators -30%, lightning hits a zombie every 6–10 s at night |
+  | Heatwave | 13% | food use +50%, scavenging +20% |
+
+- **Survivor detail:** click a survivor on the map (or in the roster) to see their state, health, energy, trait, all job levels and buttons to change their job.
+- **Speed:** 1x, 2x and 4x run the simulation 1, 2 or 4 times per frame, so physics stay stable.
+
+### 9.4 Shipping and code health
+- **Modules:** `src/js/*.js` are joined in file-name order into one script by `build.mjs`. There is no bundler and no runtime dependency. `--check` fails CI if `index.html` is stale.
+- **Tests:** `tests/playtest.mjs` drives the real page in headless Chromium. It checks a 12-minute bot run, events, heroes, expeditions, speed, map selection, save codes, reload persistence, v1/v2 migration, the daily flow, the wave 50 ending, all tabs, the 390 px layout and the console for errors.
+- **PWA:** a web manifest, icons and a service worker (network-first for the page, cache-first for assets) make the game installable and playable offline. The worker only registers on http(s).
+- **Hosting:** a GitHub Actions workflow publishes `main` to GitHub Pages.

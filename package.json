@@ -1,0 +1,15 @@
+{
+  "name": "holdfast-idle-zombie-defense",
+  "version": "3.0.0",
+  "private": true,
+  "description": "HOLDFAST: Idle Zombie Defense. A single-file browser idle base-builder.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node tests/playtest.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}

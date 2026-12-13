@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HOLDFAST: Idle Zombie Defense</title>
-<meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures and four turret types on a walled compound grid, assign survivors with traits and job levels to scavenge, farm, guard or repair, and defend each wall side against directional nightly hordes and boss nights. It has a minimalist dark interface with resource breakdowns, research, offline progress, save codes and a prestige evacuation with a Beacon upgrade tree. Similar to idle tower defense and incremental games.">
+<meta name="theme-color" content="#14171c">
+<meta name="description" content="An idle zombie survival base-builder in your browser. Build, assign survivors, and hold the walls night after night.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures and four turret types on a walled compound grid, assign survivors with traits and job levels to scavenge, farm, guard or repair, and defend each wall side against directional nightly hordes and boss nights. It has a minimalist dark interface with resource breakdowns, research, offline progress, save codes and a prestige evacuation with a Beacon upgrade tree. Day events, weather, expeditions, hero abilities, achievements and a seeded daily challenge add variety, with 1x/2x/4x speed. Similar to idle tower defense and incremental games.">
 <style>
 :root{
   --bg:#0b0d10;--panel:#14171c;--panel2:#1b1f26;--line:#2a303a;--text:#eef1f5;--dim:#8d97a5;
@@ -50,11 +55,11 @@ main{flex:1;display:flex;min-height:0}
 #stagein{width:100%;max-width:calc((100vh - 150px) * 1.5);display:flex;flex-direction:column;gap:8px}
 #cvwrap{position:relative;width:100%;aspect-ratio:3/2}
 #cv{width:100%;height:100%;display:block;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:#1f251c;touch-action:manipulation}
-#wavebar{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+#wavebar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
 #phase{font-weight:800;letter-spacing:.08em;min-width:86px;white-space:nowrap}
 #phase.day{color:var(--accent)}#phase.night{color:#8fa8ff}
 #phase small{display:block;font-size:9px;letter-spacing:.12em;color:var(--danger)}
-.wmid{flex:1;min-width:0}
+.wmid{flex:1 1 280px;min-width:0}
 #wtext{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wtext b{color:var(--text)}
 .bar{height:6px;background:#262c35;border-radius:4px;overflow:hidden;margin-top:4px}
@@ -124,6 +129,21 @@ h3{margin:4px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase
 .gain{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}
 kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:600 12px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.wx{font-size:11px;margin-top:1px;color:var(--dim);white-space:nowrap;cursor:help}
+#abilities{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#abilities:empty{display:none}
+.btn.abil{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;padding:4px 10px;font-size:12px;background:rgba(20,23,28,.88);min-width:112px}
+.btn.abil small{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.btn.abil.ready{border-color:var(--accent);color:var(--accent)}
+#btnSpeed{min-width:40px;font-variant-numeric:tabular-nums}
+.roster .r{cursor:pointer}
+.roster .r.on{background:#1f2630;outline:1px solid var(--accent);border-radius:4px}
+.tr{display:inline-block;margin-left:6px;font-size:10px;color:#c9a96a}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px}
+.ach>div{opacity:.5}.ach>div.got{opacity:1}
+.ach>div.got b{color:var(--ok)}
+.ach .sub{display:block;font-size:10.5px}
+.dtag{font-size:8px;margin-left:4px;color:var(--accent);letter-spacing:.08em}
 @media (max-width:980px){
   main{flex-direction:column}
   aside{width:auto;border-left:0;border-top:1px solid var(--line);height:auto;min-height:50vh}
@@ -159,6 +179,7 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
     <div class="brand">HOLD<span>FAST</span><small>IDLE ZOMBIE DEFENSE</small></div>
     <div id="resbar"></div>
     <div class="hbtns">
+      <button class="btn pri" id="btnInstall" style="display:none" title="Install HOLDFAST as an app that works offline">Install</button>
       <button class="btn" id="btnKeys" title="Keyboard shortcuts (?)">Keys</button>
       <button class="btn" id="btnSound" title="Synthesized sound effects and night ambience (M)">Sound: Off</button>
       <button class="btn" id="btnSave">Save</button>
@@ -168,7 +189,7 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
     <section id="stage">
       <div id="stagein">
         <div id="wavebar">
-          <div id="phase" class="day">DAY 1</div>
+          <div class="phcol"><div id="phase" class="day">DAY 1</div><div id="weather" class="wx">☀ Clear</div></div>
           <div class="wmid">
             <div id="wtext">Horde arrives in <b>0:40</b></div>
             <div class="bar"><i id="wprog"></i></div>
@@ -177,6 +198,7 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
             <div class="mini" title="Weakest wall side"><span>WALL</span><div class="bar"><i id="wallbar" style="background:#9aa6b4"></i></div></div>
             <div class="mini"><span>HQ</span><div class="bar"><i id="hqbar" style="background:#5fc46a"></i></div></div>
           </div>
+          <button class="btn" id="btnSpeed" title="Game speed (.)">1x</button>
           <button class="btn" id="btnAuto" title="Automatically start the horde early when your defenses are ready (A)">Auto: Off</button>
           <button class="btn pri" id="btnEarly" title="Start tonight's horde now for bonus rewards (Space)">Trigger Horde Early</button>
         </div>
@@ -193,7 +215,11 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
             <span><i style="background:#a768d0"></i>Bloater</span>
             <span><i style="background:#9a3a30"></i>Brute</span>
             <span><i style="background:#5a2d6e"></i>Behemoth</span>
+            <span><i style="background:#8a9a6a"></i>Crawler</span>
+            <span><i style="background:#c8d94a"></i>Spitter</span>
+            <span><i style="background:#e05a8a"></i>Screamer</span>
           </div>
+          <div id="abilities"></div>
           <div id="toasts"></div>
         </div>
       </div>
@@ -271,7 +297,7 @@ const STATE_INFO = {
   scavBack: ['SCAV', 'Hauling loot'], shelter: ['HIDE', 'Sheltering'], toFarm: ['FARM', 'To farm'],
   farm: ['FARM', 'Farming'], toPost: ['GRD', 'To post'], guard: ['GRD', 'Guarding'],
   toRepair: ['REP', 'To repair'], repair: ['REP', 'Repairing'], standby: ['STBY', 'Standby'],
-  toRest: ['Zz', 'Tired'], rest: ['Zz', 'Resting'], toHeal: ['INJ', 'Injured'], heal: ['INJ', 'Recovering'],
+  toRest: ['Zz', 'Tired'], rest: ['Zz', 'Resting'], toHeal: ['INJ', 'Injured'], heal: ['INJ', 'Recovering'], away: ['EXP', 'On expedition'],
 };
 const WORK_ST = { scavOut: 1, scavSearch: 1, scavBack: 1, toFarm: 1, farm: 1, toPost: 1, guard: 1, toRepair: 1, repair: 1 };
 
@@ -316,6 +342,9 @@ const ZT = {
   runner:   { name: 'Runner',   hp: 12,  spd: 46, dps: 3,  r: 5.5, col: '#cbdc8c', drop: 1 },
   bloater:  { name: 'Bloater',  hp: 45,  spd: 17, dps: 0,  r: 11,  col: '#a768d0', drop: 3, burst: 60 },
   brute:    { name: 'Brute',    hp: 140, spd: 14, dps: 16, r: 12,  col: '#9a3a30', drop: 8, armor: 3 },
+  crawler:  { name: 'Crawler',  hp: 16,  spd: 34, dps: 3,  r: 5,   col: '#8a9a6a', drop: 1, dodge: 0.5 },
+  spitter:  { name: 'Spitter',  hp: 18,  spd: 20, dps: 0,  r: 7,   col: '#c8d94a', drop: 2, ranged: true, spit: 9 },
+  screamer: { name: 'Screamer', hp: 30,  spd: 19, dps: 2,  r: 8,   col: '#e05a8a', drop: 3, aura: 75 },
   behemoth: { name: 'Behemoth', hp: 520, spd: 9,  dps: 26, r: 19,  col: '#5a2d6e', drop: 40, armor: 4, boss: true },
 };
 
@@ -388,8 +417,74 @@ const GOALS = [
   { text: 'Build a Sniper Nest to counter armored zombies', done: () => lv('sniper') > 0, reward: { intel: 15 }, hl: () => buildHL('sniper') },
   { text: 'Survive the boss night on wave 5', done: () => S.wave >= 6, reward: { intel: 30 }, hl: () => null },
   { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 }, hl: () => null },
+  { text: 'Clear wave 25', done: () => S.wave >= 26, reward: { scrap: 500, intel: 60 }, hl: () => null },
+  { text: 'Clear wave 50 to secure the sector', done: () => S.wave >= 51, reward: { intel: 200 }, hl: () => null },
 ];
 
+// ---------------------------------------------------------------- v3 content: weather, heroes, expeditions, daily mods, achievements
+const DAILY_KEY = 'holdfast_daily_v1';
+const SPEEDS = [1, 2, 4];
+
+const WEATHER = {
+  clear: { name: 'Clear',    icon: '☀', desc: 'No effects.' },
+  rain:  { name: 'Rain',     icon: '☔', desc: 'Food +20%, zombies 10% slower.' },
+  fog:   { name: 'Fog',      icon: '☁', desc: 'Turret range -25%.' },
+  storm: { name: 'Storm',    icon: '⚡', desc: 'Generators -30%. Lightning strikes zombies at night.' },
+  heat:  { name: 'Heatwave', icon: '♨', desc: 'Survivors eat 50% more, scavengers +20%.' },
+};
+const WEATHER_ODDS = [['clear', 40], ['rain', 20], ['fog', 15], ['storm', 12], ['heat', 13]];
+
+const HEROES = {
+  reyes:  { name: 'Sgt. Reyes', role: 'guard',  trait: 'sharp',     ability: 'Barrage',       key: 'z', cd: 90,  wave: 5,
+            desc: 'All turrets and guards fire twice as fast for 10 seconds.' },
+  okafor: { name: 'Dr. Okafor', role: 'repair', trait: 'hands',     ability: 'Field Surgery', key: 'x', cd: 120, wave: 10,
+            desc: 'Fully heals every survivor and restores 25% of every wall side and the HQ.' },
+  rook:   { name: 'Rook',       role: 'scav',   trait: 'scrounger', ability: 'Flashbang',     key: 'c', cd: 100, wave: 15,
+            desc: 'Stuns every zombie on the map for 5 seconds.' },
+};
+const HERO_IDS = Object.keys(HEROES);
+
+const EXPEDITIONS = {
+  mall:     { name: 'Ruined Mall',        time: 120, risk: 0.15, desc: 'Scrap and Ammo.',
+              loot: n => ({ scrap: 60 + 25 * n, ammo: 30 + 10 * n }) },
+  hospital: { name: 'Abandoned Hospital', time: 180, risk: 0.20, desc: 'Food and Intel. Survivors who return unhurt come back fully healed.',
+              loot: n => ({ food: 80 + 30 * n, intel: 10 + 4 * n }) },
+  depot:    { name: 'Military Depot',     time: 240, risk: 0.30, desc: 'Lots of Ammo, and an 8% chance of a Beacon relic.',
+              loot: n => ({ ammo: 120 + 35 * n, scrap: 40 + 15 * n }), relic: 0.08 },
+};
+const TEAM_MULT = [0, 1, 1.7, 2.3];
+
+const DAILY_MODS = {
+  brutes: { name: 'Brute Force', desc: 'Twice as many Brutes, starting from wave 3.' },
+  glass:  { name: 'Glass Walls', desc: 'Walls have 50% HP.' },
+  famine: { name: 'Famine',      desc: 'Food production -40%.' },
+  swarm:  { name: 'Swarm',       desc: '+50% zombies with 30% less HP.' },
+  rich:   { name: 'Stockpile',   desc: 'Start with +300 Scrap and +150 Ammo.' },
+  short:  { name: 'Short Days',  desc: 'Days are 40% shorter.' },
+  sharp:  { name: 'Marksmen',    desc: 'Turrets deal +40% damage.' },
+  fog:    { name: 'Eternal Fog', desc: 'Fog every day.' },
+};
+
+const ACH = [
+  { id: 'blood',  name: 'First Blood',         desc: 'Destroy a zombie',                        check: () => life().kills >= 1 },
+  { id: 'k100',   name: 'Exterminator',        desc: 'Destroy 100 zombies',                     check: () => life().kills >= 100 },
+  { id: 'k1000',  name: 'Undertaker',          desc: 'Destroy 1,000 zombies',                   check: () => life().kills >= 1000 },
+  { id: 'w10',    name: 'Holding Out',         desc: 'Clear wave 10',                           check: () => S.meta.bestWave >= 10 },
+  { id: 'w25',    name: 'Veteran Commander',   desc: 'Clear wave 25',                           check: () => S.meta.bestWave >= 25 },
+  { id: 'w50',    name: 'Sector Secured',      desc: 'Clear wave 50',                           check: () => S.meta.bestWave >= 50 },
+  { id: 'boss',   name: 'Giant Slayer',        desc: 'Destroy a Behemoth',                      check: () => life().bosses >= 1 },
+  { id: 'boss10', name: 'Titan Hunter',        desc: 'Destroy 10 Behemoths',                    check: () => life().bosses >= 10 },
+  { id: 'clean',  name: 'Not One Step Back',   desc: 'Clear wave 10 or later without a breach', check: () => !!life().cleanWave },
+  { id: 'evac',   name: 'Exodus',              desc: 'Evacuate to a new sector',                check: () => S.meta.evacs >= 1 },
+  { id: 'hard',   name: 'Iron Will',           desc: 'Clear wave 10 in Hard mode',              check: () => S.hard && S.wave >= 11 },
+  { id: 'pop20',  name: 'Town Builder',        desc: 'Have 20 survivors',                       check: () => S.survivors.length >= 20 },
+  { id: 'master', name: 'Master of the Trade', desc: 'Get a survivor to job level 10',          check: () => S.survivors.some(s => ROLE_ORDER.some(r => jobLv(s, r) >= 10)) },
+  { id: 'maxb',   name: 'Peak Engineering',    desc: 'Upgrade a building to level X',           check: () => S.slots.some(b => b && b.t !== 'hq' && b.l >= 10) },
+  { id: 'allres', name: 'Think Tank',          desc: 'Complete every research',                 check: () => RS.every(r => has(r.id)) },
+  { id: 'exp3',   name: 'Into the Wastes',     desc: 'Complete 3 expeditions',                  check: () => life().expeditions >= 3 },
+  { id: 'heroes', name: 'Assemble',            desc: 'Have all three heroes at once',           check: () => HERO_IDS.every(h => S.survivors.some(s => s.hero === h)) },
+  { id: 'daily',  name: 'Daily Grind',         desc: 'Clear wave 10 in a daily challenge',      check: () => Object.values(S.meta.dailyBest || {}).some(v => v >= 10) },
+];
 // ---------------------------------------------------------------- utils
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -436,14 +531,19 @@ let logLines = [];
 function newState(meta) {
   const m = Object.assign({ sector: 1, beacons: 0, earned: 0, evacs: 0, bestWave: 0 }, meta || {});
   m.perks = Object.assign({}, (meta && meta.perks) || {});
+  m.life = Object.assign({ kills: 0, bosses: 0, expeditions: 0, cleanWave: false }, (meta && meta.life) || {});
+  m.ach = Object.assign({}, (meta && meta.ach) || {});
+  m.dailyBest = Object.assign({}, (meta && meta.dailyBest) || {});
   const st = {
-    v: 2,
+    v: 3,
     res: { scrap: 80, food: 40, ammo: 60, power: 20, intel: 0 },
     slots: Array(25).fill(null),
     survivors: [], nextSid: 1, research: {},
     wave: 1, phase: 'day', dayTimer: 40, dayLen: 40, earlyBonus: 1,
     walls: [0, 0, 0, 0], hqHp: 300,
     goal: 0, hordeDir: -1, mod: 'none', hard: false, autoHorde: false, tutorial: true,
+    weather: 'clear', speed: 1, heroCd: {}, heroJoined: {}, expedition: null, victory: false, nightBreached: false,
+    daily: null, dailyMods: [], resumeDaily: null,
     hist: { scrap: [], food: [], ammo: [], power: [], intel: [] },
     stats: { kills: 0, wavesCleared: 0, overruns: 0, playTime: 0, early: 0, deaths: 0, bosses: 0 },
     meta: m, sound: false, savedAt: Date.now(),
@@ -476,7 +576,7 @@ function hqL() { return S.slots[HQ_SLOT].l; }
 function has(r) { return !!S.research[r]; }
 function perk(id) { return (S.meta.perks && S.meta.perks[id]) || 0; }
 function roleCount(r) { return S.survivors.filter(s => s.role === r).length; }
-function prodMult() { return (1 + 0.1 * perk('prod')) * (S.mod === 'calm' ? 0.9 : 1); }
+function prodMult() { return (1 + 0.1 * perk('prod')) * (S.mod === 'calm' ? 0.9 : 1) * (1 + 0.02 * achCount()); }
 function dmgMult() { return (1 + 0.08 * perk('dmg')) * (has('ballistics') ? 1.3 : 1); }
 function caps() {
   const m = (1 + 0.6 * lv('store')) * Math.pow(1.4, hqL() - 1);
@@ -496,7 +596,7 @@ function barrSide(k) {
   return n;
 }
 function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')); }
-function sideMax(k) { return (120 + 60 * (hqL() - 1) + 150 * barrSide(k)) * wallMult(); }
+function sideMax(k) { return (120 + 60 * (hqL() - 1) + 150 * barrSide(k)) * wallMult() * (dmod('glass') ? 0.5 : 1); }
 function sideArmor(k) { return barrSide(k) + (has('fortress') ? 3 : 0); }
 function wallRatio(k) { return clamp(S.walls[k] / sideMax(k), 0, 1); }
 function minWallRatio() { return Math.min(wallRatio(0), wallRatio(1), wallRatio(2), wallRatio(3)); }
@@ -504,19 +604,19 @@ function hqMax() { return 300 * hqL(); }
 function popCap() { return 4 + 2 * (hqL() - 1) + 3 * lv('shelter'); }
 function maxLevel(t) { return t === 'hq' ? HQ_MAX : Math.min(B_MAX, hqL() + 1); }
 function isTurret(t) { return !!TURRET[t]; }
-function towerDmg(t, l) { const d = TURRET[t]; return d.dmg * Math.pow(d.g, l - 1) * dmgMult() * (has('artillery') ? 1.25 : 1); }
-function towerRange(t, l) { const d = TURRET[t]; return (d.rng + d.rg * (l - 1)) * (has('optics') ? 1.2 : 1); }
+function towerDmg(t, l) { const d = TURRET[t]; return d.dmg * Math.pow(d.g, l - 1) * dmgMult() * (has('artillery') ? 1.25 : 1) * (dmod('sharp') ? 1.4 : 1); }
+function towerRange(t, l) { const d = TURRET[t]; return (d.rng + d.rg * (l - 1)) * (has('optics') ? 1.2 : 1) * (isFog() ? 0.75 : 1); }
 function hqDmg() { return 6 * Math.pow(1.45, hqL() - 1) * dmgMult(); }
 function hqRange() { return Math.min(340, 265 + 15 * (hqL() - 1)); }
 function waveHpMult(n) {
   n = n || S.wave;
   return Math.pow(1.13, n - 1) * Math.pow(1.05, Math.max(0, n - 8)) * (1 + 0.12 * (S.meta.sector - 1))
-    * (S.hard ? 1.6 : 1) * (S.mod === 'calm' ? 0.9 : 1);
+    * (S.hard ? 1.6 : 1) * (S.mod === 'calm' ? 0.9 : 1) * (dmod('swarm') ? 0.7 : 1);
 }
 function zDmgScale() { return Math.pow(waveHpMult(), 0.6); }
 function restRate() { return (1 + 0.5 * Math.min(lv('shelter'), 6)) / 20 * (has('medicine') ? 2 : 1); }
 function recruitCost() { return { food: Math.ceil(20 * Math.pow(1.4, Math.max(0, S.survivors.length - 3)) * Math.pow(0.92, lv('radio'))) }; }
-function dayLength(n) { return (n === 1 ? 40 : Math.min(60, 35 + 5 * n)) * (S.mod === 'long' ? 0.75 : 1); }
+function dayLength(n) { return (n === 1 ? 40 : Math.min(60, 35 + 5 * n)) * (S.mod === 'long' ? 0.75 : 1) * (dmod('short') ? 0.6 : 1); }
 function offlineCap() { return (8 + 2 * perk('watch')) * 3600; }
 function offlineEff() { return (has('offline') ? 0.8 : 0.5) + 0.05 * perk('watch'); }
 function buildCost(t, l) {
@@ -550,7 +650,7 @@ function traitMult(s, r) {
   if (r === 'repair') return t === 'hands' ? 1.6 : 1;
   return 1;
 }
-function workMult(s, r) { r = r || s.role; return (1 + 0.08 * jobLv(s, r)) * traitMult(s, r); }
+function workMult(s, r) { r = r || s.role; return (1 + 0.08 * jobLv(s, r)) * traitMult(s, r) * (s.hero ? 1.5 : 1); }
 // capture max-HP growth (wall sides + HQ) from an action and add it to current HP
 function withMaxDelta(fn) {
   const before = [0, 1, 2, 3].map(sideMax), hb = hqMax();
@@ -571,6 +671,7 @@ function liveWorkers() {
 function offlineWorkers() {
   const w = { scav: 0, farm: 0, nScav: 0, nFarm: 0 };
   for (const s of S.survivors) {
+    if (s.away) continue;
     if (s.role === 'scav') { w.scav += workMult(s) * 0.85; w.nScav++; }
     else if (s.role === 'farm') { w.farm += workMult(s) * 0.85; w.nFarm++; }
   }
@@ -580,20 +681,20 @@ function computeRates(w) {
   const pm = prodMult(), hl = hqL();
   const sv = lv('scav'), fm = lv('farm'), gn = lv('gen'), sh = lv('shop'), rd = lv('radio');
   const pMul = pm * (S.mod === 'grid' ? 1.5 : 1);
-  const pHQ = hl * 0.5 * pMul, pGen = gn * 2 * pMul, pProd = pHQ + pGen;
+  const pHQ = hl * 0.5 * pMul, pGen = gn * 2 * pMul * (S.weather === 'storm' ? 0.7 : 1), pProd = pHQ + pGen;
   const consList = []; let pCons = 0;
   for (const t in BD) { const c = BD[t].pw * lv(t); if (c > 0) { consList.push([BD[t].name, -c]); pCons += c; } }
   const pNet = pProd - pCons;
   const pe = (S.res.power <= 0.01 && pNet < 0) ? (pCons > 0 ? pProd / pCons : 1) : 1;
-  const fMul = (has('hydro') ? 1.3 : 1) * (has('biotech') ? 1.5 : 1) * pm * (S.mod === 'toxic' ? 0.8 : 1);
+  const fMul = (has('hydro') ? 1.3 : 1) * (has('biotech') ? 1.5 : 1) * pm * (S.mod === 'toxic' ? 0.8 : 1) * (S.weather === 'rain' ? 1.2 : 1) * (dmod('famine') ? 0.6 : 1);
   const fFarm = fm * 0.5 * pe * fMul, fWork = w.farm * 0.7 * (1 + 0.25 * fm) * fMul;
-  const foodCons = S.survivors.length * 0.15 * (has('rations') ? 0.7 : 1);
+  const foodCons = S.survivors.length * 0.15 * (has('rations') ? 0.7 : 1) * (S.weather === 'heat' ? 1.5 : 1);
   const fNet = fFarm + fWork - foodCons;
   const starving = S.res.food <= 0.01 && fNet < 0;
   const se = starving ? 0.5 : 1;
   const sMul = (has('routes') ? 1.3 : 1) * pm * (S.mod === 'rich' ? 1.3 : 1);
   const sHQ = hl * sMul, sPost = sv * 0.6 * sMul * (has('mechanized') ? 2 : 1);
-  const sWork = w.scav * (1 + 0.25 * sv) * se * sMul * (has('mechanized') ? 1.5 : 1);
+  const sWork = w.scav * (1 + 0.25 * sv) * se * sMul * (has('mechanized') ? 1.5 : 1) * (S.weather === 'heat' ? 1.2 : 1);
   const ammoRate = sh * pe * (has('press') ? 1.6 : 1) * pm;
   const intel = rd * 0.4 * pe * pm;
   return {
@@ -717,6 +818,7 @@ function goRest(s) { const p = restSpot(s); s.st = 'toRest'; pathTo(s, p.x, p.y)
 function goHeal(s) { const p = restSpot(s); s.st = 'toHeal'; pathTo(s, p.x, p.y); if (s.role === 'guard') refreshGuards(); }
 function assign(s) {
   s.path = []; s.timer = 0;
+  if (s.away) { s.st = 'away'; s.x = -999; s.y = -999; return; }
   if (s.hp < 35) return goHeal(s);
   switch (s.role) {
     case 'scav':
@@ -736,12 +838,12 @@ function addXp(s, r, amt) {
   if (after > before) { addText(s.x, s.y - 20, `${ROLES[r].name} Lv ${after}!`, '#f2c14e'); log(`${s.name} reached ${ROLES[r].name} level ${after}.`, 'good'); }
 }
 function hurtSurvivor(s, amt) {
-  if (s.trait === 'coward' || s.dead) return;
+  if (s.trait === 'coward' || s.dead || s.away) return;
   s.hp -= amt * (s.trait === 'tough' ? 0.5 : 1);
   s.hurtT = 0.15;
   if (s.hp <= 0) {
     const deathChance = has('triage') ? 0.25 : 0.5;
-    if (S.survivors.length > 1 && Math.random() < deathChance) return killSurvivor(s);
+    if (S.survivors.length > 1 && !s.hero && Math.random() < deathChance) return killSurvivor(s);
     s.hp = 5;
   }
   if (s.hp < 35 && s.st !== 'toHeal' && s.st !== 'heal') { goHeal(s); log(`${s.name} was injured and is falling back to recover.`, 'warn'); }
@@ -812,24 +914,28 @@ function guardAct(s, dt, se) {
   if (S.res.ammo >= 1) {
     S.res.ammo -= 1; ammoUsed += 1;
     fire(s.x, s.y, t, dmg, '#a9d4ff', 0, false, s);
-    s.cool = 1; s.flash = 0.08; sfx('shot2');
+    s.cool = buffs.barrage > 0 ? 0.5 : 1; s.flash = 0.08; sfx('shot2');
   } else if (dist(s.x, s.y, t.x, t.y) < 38) {
-    hitZ(t, dmg * 0.4); s.cool = 1; s.flash = 0.08; addXp(s, 'guard', 1);
+    hitZ(t, dmg * 0.4); s.cool = buffs.barrage > 0 ? 0.5 : 1; s.flash = 0.08; addXp(s, 'guard', 1);
   } else s.cool = 0.25;
 }
 
 // ---------------------------------------------------------------- zombies & combat
 function waveList(n) {
-  const k = S.meta.sector, L = [], cm = S.hard ? 1.4 : 1;
+  const k = S.meta.sector, L = [], cm = (S.hard ? 1.4 : 1) * (dmod('swarm') ? 1.5 : 1);
   const sh = Math.floor((3 + 1.5 * n + (k - 1)) * cm);
   for (let i = 0; i < sh; i++) L.push('shambler');
   if (n >= 3) for (let i = 0; i < Math.floor((n - 1) / 2 * cm); i++) L.push('runner');
   if (n >= 7) for (let i = 0; i < Math.floor((n - 5) / 3 * cm); i++) L.push('bloater');
+  if (n >= 4) for (let i = 0; i < Math.floor((n - 2) / 3 * cm); i++) L.push('crawler');
+  if (n >= 6) for (let i = 0; i < Math.floor((n - 4) / 3 * cm); i++) L.push('spitter');
+  if (n >= 8) for (let i = 0; i < Math.floor((n - 6) / 4 * cm); i++) L.push('screamer');
   shuffle(L);
   let br = 0;
   if (n >= 9) br += Math.floor((n - 5) / 4);
   if (S.mod === 'iron' && n >= 3) br += Math.floor((n - 1) / 3);
   if (n % 5 === 0) br += Math.floor(n / 10);
+  if (dmod('brutes')) br = br * 2 + (n >= 3 ? 1 : 0);
   for (let i = 0; i < Math.round(br * cm); i++) L.push('brute');
   if (n % 5 === 0) for (let i = 0; i < 1 + Math.floor(n / 20); i++) L.push('behemoth');   // boss night
   return L;
@@ -859,21 +965,31 @@ function updZombie(z, dt) {
   const d = ZT[z.type], sc = zDmgScale();
   z.wob += dt * (z.type === 'runner' ? 12 : 4);
   if (z.hit > 0) z.hit -= dt;
+  if (z.stun > 0) { z.stun -= dt; return; }
+  const spd = z.spd * (z.buff ? 1.4 : 1) * (S.weather === 'rain' ? 0.9 : 1);
   if (z.st === 'walk') {
     const tx = z.inside ? CX : z.tx, ty = z.inside ? CY : z.ty;
     const dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);
     if (z.inside && dd < 30 + z.r) { if (d.burst) return explode(z, 'hq'); z.st = 'hq'; return; }
+    if (d.ranged && !z.inside && distToWall(z.x, z.y) < 70) {
+      z.side = sideOf(z.x, z.y);
+      if (S.walls[z.side] > 0) { z.st = 'spit'; z.atk = rand(0, 1); return; }
+    }
     if (!z.inside && touchingWall(z)) {
       z.side = sideOf(z.x, z.y);
       if (S.walls[z.side] > 0) { if (d.burst) return explode(z, z.side); z.st = 'wall'; return; }
       z.inside = true;
     }
     if (z.inside && d.dps) hurtNear(z.x, z.y, 16, d.dps * sc * 0.4 * dt);
-    if (dd > 1) { z.x += dx / dd * z.spd * dt; z.y += dy / dd * z.spd * dt; }
+    if (dd > 1) { z.x += dx / dd * spd * dt; z.y += dy / dd * spd * dt; }
+  } else if (z.st === 'spit') {
+    if (S.walls[z.side] <= 0) { z.st = 'walk'; return; }
+    z.atk += dt * (z.buff ? 1.3 : 1);
+    if (z.atk >= 1.6) { z.atk = 0; const p = nearestWallPoint(z.x, z.y); EP.push({ x: z.x, y: z.y, tx: p.x, ty: p.y, side: z.side, dmg: d.spit * sc, done: false }); }
   } else if (z.st === 'wall') {
     const k = z.side;
     if (S.walls[k] <= 0) { z.st = 'walk'; z.inside = true; return; }
-    const dps = Math.max(d.dps * 0.25, d.dps - 0.5 * sideArmor(k)) * sc;
+    const dps = Math.max(d.dps * 0.25, d.dps - 0.5 * sideArmor(k)) * sc * (z.buff ? 1.25 : 1);
     S.walls[k] = Math.max(0, S.walls[k] - dps * dt);
     hurtNear(z.x, z.y, 24, d.dps * sc * 0.12 * dt);
     z.atk += dt;
@@ -935,6 +1051,8 @@ function updProjectile(p, dt) {
   if (d <= sp + 2) {
     p.done = true;
     if (p.t && !p.t.dead) {
+      const dg = ZT[p.t.type].dodge;
+      if (dg && !p.pierce && Math.random() < dg) { addText(p.t.x, p.t.y - 10, 'miss', '#9aa3ad'); return; }
       const killed = hitZ(p.t, p.dmg, p.pierce ? { pierce: true } : null);
       if (p.owner && !p.owner.dead) addXp(p.owner, 'guard', killed ? 4 : 1);
     }
@@ -962,12 +1080,14 @@ function hitZ(z, dmg, o) {
 function killZ(z) {
   z.dead = true;
   S.stats.kills++;
+  if (!S.daily) life().kills++;
   const d = ZT[z.type];
   const amt = Math.max(1, Math.round(d.drop * Math.sqrt(waveHpMult()) * prodMult() * (S.mod === 'blood' ? 1.5 : 1)));
   gain({ scrap: amt });
   addText(z.x, z.y - 10, '+' + amt, RI.scrap.c);
   if (d.boss) {
     S.stats.bosses++;
+    if (!S.daily) life().bosses++;
     const iv = 10 + S.wave; gain({ intel: iv });
     toast(`${d.name} destroyed! +${amt} Scrap, +${iv} Intel`, 'good'); log(`${d.name} destroyed on wave ${S.wave}.`, 'good');
     shake = 8;
@@ -981,7 +1101,7 @@ function killZ(z) {
   sfx('die');
 }
 function updDefense(dt) {
-  const pe = econ.pe, rate = (has('artillery') ? 1.25 : 1) * Math.max(0.2, pe);
+  const pe = econ.pe, rate = (has('artillery') ? 1.25 : 1) * Math.max(0.2, pe) * (buffs.barrage > 0 ? 2 : 1);
   for (let i = 0; i < 25; i++) {
     const b = S.slots[i];
     if (!b || !isTurret(b.t)) continue;
@@ -1021,7 +1141,7 @@ function updDefense(dt) {
     hqGun.ang = lerpAng(hqGun.ang, Math.atan2(t.y - CY, t.x - CX), Math.min(1, dt * 10));
     if (hqGun.cool <= 0) {
       fire(CX + Math.cos(hqGun.ang) * 16, CY + Math.sin(hqGun.ang) * 16, t, hqDmg(), '#ffffff', 0, false);
-      hqGun.cool = 0.8; hqGun.flash = 0.07; sfx('shot');
+      hqGun.cool = buffs.barrage > 0 ? 0.4 : 0.8; hqGun.flash = 0.07; sfx('shot');
     }
   }
 }
@@ -1047,6 +1167,32 @@ function autoReady() {
 }
 function autoUnlocked() { return S.wave >= 3 || S.meta.evacs > 0; }
 
+function distToWall(x, y) { const dx = Math.max(WALL.x0 - x, 0, x - WALL.x1), dy = Math.max(WALL.y0 - y, 0, y - WALL.y1); return Math.hypot(dx, dy); }
+function nearestWallPoint(x, y) { return { x: clamp(x, WALL.x0, WALL.x1), y: clamp(y, WALL.y0, WALL.y1) }; }
+// spitter globs fly to the wall and splash
+function updEP(dt) {
+  for (const p of EP) {
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), sp = 220 * dt;
+    if (d <= sp) {
+      p.done = true;
+      S.walls[p.side] = Math.max(0, S.walls[p.side] - p.dmg);
+      hurtNear(p.tx, p.ty, 26, p.dmg * 0.4);
+      for (let i = 0; i < 7; i++) { const a = rand(0, TAU), v = rand(15, 55); FX.push({ x: p.tx, y: p.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45, max: 0.45, col: i % 2 ? '#c8d94a' : '#86a02a', sz: 2.5 }); }
+      continue;
+    }
+    p.x += dx / d * sp; p.y += dy / d * sp;
+  }
+  EP = EP.filter(p => !p.done);
+}
+// screamers speed up and enrage zombies around them
+function updAura() {
+  for (const z of Z) z.buff = false;
+  for (const s of Z) {
+    const a = ZT[s.type].aura;
+    if (!a || s.dead) continue;
+    for (const z of Z) if (z !== s && dist(z.x, z.y, s.x, s.y) < a) z.buff = true;
+  }
+}
 // ---------------------------------------------------------------- waves
 function startNight(bonus) {
   S.phase = 'night'; S.earlyBonus = bonus;
@@ -1054,6 +1200,7 @@ function startNight(bonus) {
   night.total = night.queue.length;
   night.interval = 12 / night.total; night.timer = 0;
   breachAnnounced = [false, false, false, false];
+  S.nightBreached = false; lightningT = rand(3, 6);
   for (const s of S.survivors) if (s.role === 'scav' && WORK_ST[s.st]) { s.st = 'shelter'; const p = nearHQ(); pathTo(s, p.x, p.y); }
   refreshGuards();
   const types = [...new Set(night.queue)].map(t => ZT[t].name).join(', ');
@@ -1064,6 +1211,7 @@ function startNight(bonus) {
 }
 function endNight() {
   const n = S.wave, b = S.earlyBonus;
+  if (!S.nightBreached && n >= 10 && !S.daily) life().cleanWave = true;
   const rm = (S.hard ? 1.5 : 1) * (S.mod === 'long' ? 1.3 : 1);
   const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult() * rm), intel: Math.round((3 + n) * b * rm * (S.mod === 'iron' ? 1.25 : 1)) };
   gain(rw);
@@ -1072,6 +1220,7 @@ function endNight() {
   S.wave++;
   S.phase = 'day'; S.dayLen = dayLength(S.wave); S.dayTimer = S.dayLen; S.earlyBonus = 1;
   rollHordeDir();
+  rollWeather(); planEvent();
   for (const s of S.survivors) if (s.st === 'shelter') assign(s);
   refreshGuards();
   toast(`Wave ${n} cleared! +${rw.scrap} Scrap, +${rw.intel} Intel`, 'good');
@@ -1081,6 +1230,9 @@ function endNight() {
     const s = makeSurvivor('idle'); S.survivors.push(s); assign(s);
     log(`${s.name} heard the radio signal and joined the compound.`, 'good');
   }
+  heroArrivals();
+  if (S.weather !== 'clear') log(`Weather today: ${WEATHER[S.weather].name}. ${WEATHER[S.weather].desc}`, 'info');
+  checkVictory(n);
   sfx('win');
   save();
 }
@@ -1104,7 +1256,14 @@ function triggerEarly() {
 }
 function overrun() {
   if (S.phase !== 'night') return;
-  Z = []; P = []; night.queue = [];
+  if (S.daily) {
+    const wv = S.wave, date = S.daily;
+    Z = []; P = []; EP = []; night.queue = [];
+    exitDaily(true);
+    showModal('Daily run over', `<p>The compound fell on wave ${wv} of the ${esc(date)} daily challenge. You cleared <b>${wv - 1}</b> waves.</p><p>Best today: wave ${S.meta.dailyBest[date] || 0}. Come back tomorrow for new modifiers.</p>`, [{ label: 'Back to my compound', cls: 'pri' }]);
+    return;
+  }
+  Z = []; P = []; EP = []; night.queue = [];
   const lost = {};
   for (const k of ['scrap', 'food', 'ammo']) { lost[k] = Math.floor(S.res[k] * 0.3); S.res[k] -= lost[k]; }
   for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k) * 0.5;
@@ -1133,6 +1292,287 @@ function dayRegen(dt) {
   S.hqHp = Math.min(hqMax(), S.hqHp + dt * 2);
 }
 
+// ---------------------------------------------------------------- v3 features: weather, events, heroes, expeditions, achievements, daily
+let EP = [];                    // enemy (spitter) projectiles
+let drop = null;                // active supply drop
+let eventPlan = null;           // { at: dayTimer threshold, type }
+let infectTimer = 0;            // delayed outbreak from an infected newcomer
+let buffs = { barrage: 0 };
+let lightningT = 6, flashT = 0;
+let selSurv = -1;
+
+function life() { return S.meta.life; }
+function dmod(id) { return !!(S.dailyMods && S.dailyMods.includes(id)); }
+function isFog() { return S.weather === 'fog' || dmod('fog'); }
+function achCount() { return Object.keys(S.meta.ach || {}).length; }
+function freeIdle() { return S.survivors.filter(s => s.role === 'idle' && !s.away); }
+
+// ---- weather
+function rollWeather() {
+  if (dmod('fog')) { S.weather = 'fog'; return; }
+  if (S.wave < 2) { S.weather = 'clear'; return; }
+  let r = Math.random() * 100;
+  for (const [k, w] of WEATHER_ODDS) { if ((r -= w) < 0) { S.weather = k; return; } }
+  S.weather = 'clear';
+}
+function updWeather(dt) {
+  flashT = Math.max(0, flashT - dt * 3);
+  if (S.weather !== 'storm' || S.phase !== 'night') return;
+  lightningT -= dt;
+  if (lightningT > 0) return;
+  lightningT = rand(6, 10);
+  const alive = Z.filter(z => !z.dead);
+  if (!alive.length) return;
+  const z = pick(alive);
+  for (let i = 0; i < 8; i++) FX.push({ x: z.x + rand(-6, 6), y: z.y - i * 30, vx: 0, vy: 0, life: 0.15, max: 0.15, col: '#e8f0ff', sz: 4 });
+  hitZ(z, 60 * Math.sqrt(waveHpMult()), { pierce: true });
+  addText(z.x, z.y - 16, 'ZAP', '#cfe0ff');
+  flashT = 1; shake = Math.max(shake, 3); sfx('boom');
+}
+
+// ---- random day events
+function planEvent() {
+  eventPlan = null;
+  if (S.daily && S.wave < 2) return;
+  if (S.wave < 2 || Math.random() > 0.6) return;
+  const opts = [['drop', 30], ['trader', 20], ['gate', 20], ['cache', 15]];
+  if (S.wave >= 3) opts.push(['outbreak', 15]);
+  let r = Math.random() * opts.reduce((a, o) => a + o[1], 0), type = 'cache';
+  for (const [k, w] of opts) { if ((r -= w) < 0) { type = k; break; } }
+  eventPlan = { at: S.dayLen * rand(0.3, 0.7), type };
+}
+function updEvents(dt) {
+  if (S.phase === 'day' && eventPlan && S.dayTimer <= eventPlan.at) { const t = eventPlan.type; eventPlan = null; fireEvent(t); }
+  if (drop) {
+    drop.t -= dt; drop.age += dt;
+    if (drop.age > 12 && S.survivors.some(s => s.role === 'scav' && WORK_ST[s.st])) collectDrop('Your scavengers recovered the supply drop');
+    else if (drop.t <= 0 || S.phase === 'night') { log('The supply drop was lost to the wasteland.', 'info'); drop = null; }
+  }
+  if (infectTimer > 0) { infectTimer -= dt; if (infectTimer <= 0) outbreak(true); }
+}
+function fireEvent(type) {
+  const n = S.wave;
+  if (type === 'drop') {
+    const a = rand(0, TAU), r = rand(220, 280);
+    drop = { x: clamp(CX + Math.cos(a) * r * 1.3, 30, W - 30), y: clamp(CY + Math.sin(a) * r, 30, H - 30), t: 40, age: 0,
+      loot: { scrap: Math.round((30 + 12 * n) * prodMult()), ammo: Math.round((15 + 6 * n) * prodMult()) } };
+    toast('Supply drop spotted! Click the crate to collect it.', 'good'); log('A supply drop landed outside the walls.', 'good'); sfx('build');
+  } else if (type === 'cache') {
+    const g = { scrap: Math.round((20 + 10 * n) * prodMult()), intel: 2 + n };
+    gain(g); toast(`Scavengers found a hidden cache: +${g.scrap} Scrap, +${g.intel} Intel`, 'good'); log('A hidden cache was found.', 'good');
+  } else if (type === 'outbreak') outbreak(false);
+  else if (type === 'trader') showTrader(makeOffers());
+  else if (type === 'gate') showGate();
+}
+function collectDrop(msg) {
+  if (!drop) return;
+  gain(drop.loot);
+  addText(drop.x, drop.y - 14, `+${drop.loot.scrap} Scrap +${drop.loot.ammo} Ammo`, '#f2c14e');
+  sparks(drop.x, drop.y, '#f2c14e', 16);
+  log(`${msg}: +${drop.loot.scrap} Scrap, +${drop.loot.ammo} Ammo.`, 'good'); sfx('win');
+  drop = null;
+}
+function outbreak(infected) {
+  const n = 2 + Math.floor(S.wave / 4), built = S.slots.map((b, i) => b ? i : -1).filter(i => i >= 0);
+  const c = slotC(pick(built));
+  for (let i = 0; i < n; i++) {
+    spawnZombie('shambler');
+    const z = Z[Z.length - 1];
+    z.x = c.x + rand(-20, 20); z.y = c.y + rand(-20, 20); z.inside = true;
+  }
+  const msg = infected ? 'The newcomer was infected! Zombies inside the walls!' : 'Outbreak inside the walls!';
+  toast(msg, 'warn'); log(`${msg} ${n} infected near a building.`, 'warn'); sfx('alarm');
+}
+function makeOffers() {
+  const m = 1 + 0.15 * S.wave;
+  const all = [
+    { give: { food: Math.round(100 * m) }, get: { scrap: Math.round(90 * m) } },
+    { give: { scrap: Math.round(60 * m) }, get: { ammo: Math.round(55 * m) } },
+    { give: { intel: Math.round(30 * m) }, get: { scrap: Math.round(160 * m) } },
+    { give: { scrap: Math.round(80 * m) }, get: { food: Math.round(110 * m) } },
+    { give: { ammo: Math.round(60 * m) }, get: { intel: Math.round(18 * m) } },
+    { give: { power: Math.round(50 * m) }, get: { scrap: Math.round(70 * m) } },
+  ];
+  return shuffle(all).slice(0, 3);
+}
+function offerStr(o) { return Object.keys(o).map(k => `${fmt(o[k])} ${RI[k].name}`).join(' + '); }
+function showTrader(offers) {
+  log('A trader caravan stopped at the gate.', 'info');
+  showModal('Trader Caravan', `<p>A caravan offers trades until it leaves. Each deal can be made once.</p>` +
+    offers.map((o, i) => `<div class="gain"><span>${i + 1}. Give <b style="color:var(--text)">${offerStr(o.give)}</b></span><b class="pos">get ${offerStr(o.get)}</b></div>`).join(''),
+  offers.map((o, i) => ({ label: o.used ? `Deal ${i + 1} done` : `Deal ${i + 1}`, cls: o.used ? '' : 'pri', fn: () => {
+    if (o.used) return false;
+    if (!afford(o.give)) { toast('You can\'t afford that trade.', 'warn'); return false; }
+    pay(o.give); gain(o.get); o.used = true; sfx('build');
+    log(`Traded ${offerStr(o.give)} for ${offerStr(o.get)}.`, 'good');
+    showTrader(offers); return false;
+  } })).concat([{ label: 'Leave', cls: '' }]));
+}
+function showGate() {
+  const s = makeSurvivor('idle'), room = S.survivors.length < popCap();
+  showModal('A survivor at the gate', `<p><b style="color:var(--text)">${esc(s.name)}</b>${s.trait ? `, a <b style="color:#c9a96a">${TRAITS[s.trait].name}</b> (${TRAITS[s.trait].desc}),` : ''} asks to join the compound.</p>
+    <p>${room ? 'There is room for one more. Strangers are sometimes infected.' : 'There is no room. Build a Shelter or upgrade the HQ first.'}</p>`,
+  [{ label: 'Turn away', cls: '' }].concat(room ? [{ label: 'Let them in', cls: 'pri', fn: () => {
+    if (S.survivors.length >= popCap()) { toast('No room left.', 'warn'); return; }
+    S.survivors.push(s); assign(s);
+    log(`${s.name} joined the compound.`, 'good');
+    if (Math.random() < 0.15) infectTimer = 20;
+    refreshPanel(true);
+  } }] : []));
+}
+
+// ---- heroes
+function heroArrivals() {
+  if (S.daily) return;
+  for (const id of HERO_IDS) {
+    const h = HEROES[id];
+    if (S.wave - 1 < h.wave || S.survivors.some(s => s.hero === id) || (S.heroJoined && S.heroJoined[id])) continue;
+    if (S.survivors.length >= popCap()) { log(`${h.name} is waiting outside: make room to let them in.`, 'warn'); continue; }
+    const s = makeSurvivor(h.role, h.name, h.trait);
+    s.hero = id; s.energy = 1;
+    S.survivors.push(s); assign(s);
+    S.heroJoined = Object.assign({}, S.heroJoined, { [id]: true });
+    toast(`Hero joined: ${h.name}! Ability: ${h.ability} (${h.key.toUpperCase()})`, 'good');
+    log(`${h.name} joined. Use ${h.ability} from the wave bar or press ${h.key.toUpperCase()}.`, 'good');
+    if (h.role === 'guard') refreshGuards();
+  }
+}
+function heroOf(id) { return S.survivors.find(s => s.hero === id); }
+function canAbility(id) { const s = heroOf(id); return !!s && !s.away && (S.heroCd[id] || 0) <= 0; }
+function useAbility(id) {
+  if (!canAbility(id)) return;
+  const h = HEROES[id];
+  S.heroCd[id] = h.cd;
+  if (id === 'reyes') { buffs.barrage = 10; }
+  else if (id === 'okafor') {
+    for (const s of S.survivors) { s.hp = 100; if (s.st === 'heal' || s.st === 'toHeal') assign(s); }
+    for (let k = 0; k < 4; k++) S.walls[k] = Math.min(sideMax(k), S.walls[k] + sideMax(k) * 0.25);
+    S.hqHp = Math.min(hqMax(), S.hqHp + hqMax() * 0.25);
+    refreshGuards();
+  } else if (id === 'rook') {
+    for (const z of Z) z.stun = 5;
+    flashT = 0.8;
+  }
+  toast(`${h.name}: ${h.ability}!`, 'good'); log(`${h.name} used ${h.ability}.`, 'good'); sfx('win');
+}
+function updHeroes(dt) {
+  for (const id in S.heroCd) S.heroCd[id] = Math.max(0, S.heroCd[id] - dt);
+  buffs.barrage = Math.max(0, buffs.barrage - dt);
+}
+
+// ---- expeditions
+function canExpedition() { return !S.expedition && freeIdle().length > 0 && S.phase === 'day'; }
+function startExpedition(dest) {
+  const team = freeIdle().slice(0, 3);
+  for (const s of team) { s.away = true; s.st = 'away'; s.path = []; s.x = -999; s.y = -999; }
+  S.expedition = { dest, ids: team.map(s => s.id), t: EXPEDITIONS[dest].time, total: EXPEDITIONS[dest].time };
+  log(`${team.map(s => s.name).join(', ')} set out for the ${EXPEDITIONS[dest].name}.`, 'info'); sfx('build');
+}
+function updExpedition(dt) {
+  if (!S.expedition) return;
+  S.expedition.t -= dt;
+  if (S.expedition.t <= 0) returnExpedition();
+}
+function returnExpedition() {
+  const ex = S.expedition, def = EXPEDITIONS[ex.dest];
+  S.expedition = null;
+  const team = S.survivors.filter(s => ex.ids.includes(s.id));
+  const mult = TEAM_MULT[Math.min(3, team.length)] * prodMult();
+  const raw = def.loot(S.wave), loot = {};
+  for (const k in raw) loot[k] = Math.round(raw[k] * mult);
+  gain(loot);
+  const notes = [];
+  for (const s of team) {
+    s.away = false; s.x = CX + rand(-10, 10); s.y = WALL.y1 + 24;
+    const r = Math.random();
+    if (r < def.risk * 0.25 && !s.hero && S.survivors.length > 1) { s.hp = 0; killSurvivor(s); notes.push(`${s.name} did not make it back`); continue; }
+    if (r < def.risk) { s.hp = 20; notes.push(`${s.name} was injured`); }
+    else if (ex.dest === 'hospital') s.hp = 100;
+    assign(s);
+  }
+  let relic = false;
+  if (def.relic && !S.daily && Math.random() < def.relic) { relic = true; S.meta.beacons++; S.meta.earned = (S.meta.earned || 0) + 1; }
+  if (!S.daily) life().expeditions++;
+  const lootTxt = Object.keys(loot).map(k => `+${fmt(loot[k])} ${RI[k].name}`).join(', ');
+  toast(`Expedition back from the ${def.name}: ${lootTxt}`, 'good');
+  log(`Expedition returned: ${lootTxt}${relic ? ', and a Beacon relic!' : ''}${notes.length ? '. ' + notes.join('. ') : ''}.`, notes.length ? 'warn' : 'good');
+  sfx('win');
+}
+
+// ---- achievements
+function checkAch() {
+  if (S.daily) return;
+  for (const a of ACH) {
+    if (S.meta.ach[a.id] || !a.check()) continue;
+    S.meta.ach[a.id] = true;
+    toast(`Achievement: ${a.name} (+2% production)`, 'good'); log(`Achievement unlocked: ${a.name}. ${a.desc}.`, 'good'); sfx('win');
+  }
+}
+
+// ---- wave 50 milestone
+function checkVictory(n) {
+  if (n !== 50 || S.victory) return;
+  S.victory = true;
+  const b = S.daily ? 0 : 10;
+  if (b) { S.meta.beacons += b; S.meta.earned = (S.meta.earned || 0) + b; }
+  showModal('Sector Secured!', `<p>Fifty nights. The horde breaks against your walls and the sector is finally safe.</p>
+    <div class="gain"><span>Zombies destroyed</span><b>${fmt(S.stats.kills)}</b></div>
+    <div class="gain"><span>Behemoths destroyed</span><b>${S.stats.bosses}</b></div>
+    <div class="gain"><span>Survivors lost</span><b>${S.stats.deaths}</b></div>
+    ${b ? `<div class="gain"><span>Bonus Beacons</span><b style="color:var(--accent)">+${b}</b></div>` : ''}
+    <p>You can keep going for endless waves, or evacuate with a huge Beacon haul.</p>`, [{ label: 'Keep fighting', cls: 'pri' }]);
+  sfx('win');
+}
+
+// ---- daily challenge (separate save slot; one life)
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function seeded(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+}
+function dailyModsFor(date) {
+  const r = seeded(date), ids = Object.keys(DAILY_MODS), out = [];
+  while (out.length < 3) { const id = ids[Math.floor(r() * ids.length)]; if (!out.includes(id)) out.push(id); }
+  return out;
+}
+function dailyCondFor(date) { const r = seeded(date + '#c'), ks = Object.keys(MODS).filter(k => k !== 'none'); r(); return ks[Math.floor(r() * ks.length)]; }
+function startDaily() {
+  const date = todayStr();
+  S.resumeDaily = date; save();
+  const existing = loadSave(DAILY_KEY);
+  if (existing && existing.daily === date) { adopt(existing); S.survivors.forEach(assign); }
+  else {
+    startSector(null, false);
+    S.daily = date; S.dailyMods = dailyModsFor(date); S.mod = dailyCondFor(date);
+    S.tutorial = false; S.goal = GOALS.length;
+    for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k);
+    if (dmod('rich')) gain({ scrap: 300, ammo: 150 });
+    rollWeather();
+  }
+  logLines = []; log(`Daily challenge ${date}: ${S.dailyMods.map(m => DAILY_MODS[m].name).join(', ')}, ${MODS[S.mod].name}. One life!`, 'warn');
+  save(); setTab('sector');
+}
+function exitDaily(gameOver) {
+  const date = S.daily, cleared = S.wave - 1;
+  if (gameOver) { try { localStorage.removeItem(DAILY_KEY); } catch (e) { /* storage unavailable */ } }
+  else save();
+  const main = loadSave(SAVE_KEY);
+  if (main) { adopt(main); S.survivors.forEach(assign); }
+  else startSector(null, false);
+  S.resumeDaily = null;
+  S.meta.dailyBest[date] = Math.max(S.meta.dailyBest[date] || 0, cleared);
+  logLines = []; log(`Back at your main compound. Daily best for ${date}: wave ${S.meta.dailyBest[date]}.`, 'info');
+  save(); setTab('sector');
+}
+function confirmDaily() {
+  const date = todayStr(), mods = dailyModsFor(date), cond = dailyCondFor(date);
+  showModal(`Daily challenge: ${date}`, `<p>Everyone gets the same modifiers today. You start a fresh compound with no Beacon upgrades and <b>one life</b>: an overrun ends the run. Your main compound is saved and waits for you.</p>
+    ${mods.map(m => `<div class="gain"><span>${DAILY_MODS[m].name}</span><span class="sub">${DAILY_MODS[m].desc}</span></div>`).join('')}
+    <div class="gain"><span>${MODS[cond].name}</span><span class="sub">${MODS[cond].desc}</span></div>
+    <p>Best today: wave ${S.meta.dailyBest[date] || 0}.</p>`,
+  [{ label: 'Not now', cls: '' }, { label: 'Start daily run', cls: 'pri', fn: startDaily }]);
+}
 // ---------------------------------------------------------------- effects
 function sparks(x, y, col, n) {
   for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(20, 70); FX.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.15, 0.35), max: 0.35, col, sz: rand(1, 2.2) }); }
@@ -1154,13 +1594,17 @@ function update(dt) {
   if (dt <= 0) return;
   econ = econStep(dt, liveWorkers());
   updWave(dt);
+  updEvents(dt); updWeather(dt); updHeroes(dt); updExpedition(dt);
   dayRegen(dt);
-  for (const s of S.survivors.slice()) if (!s.dead) updSurvivor(s, dt);
+  for (const s of S.survivors.slice()) if (!s.dead && !s.away) updSurvivor(s, dt);
+  updAura();
   for (const z of Z) if (!z.dead) updZombie(z, dt);
   Z = Z.filter(z => !z.dead);
   updDefense(dt);
   for (const p of P) updProjectile(p, dt);
   P = P.filter(p => !p.done);
+  updEP(dt);
+  if (S.phase === 'night' && S.walls.some(v => v <= 0)) S.nightBreached = true;
   Z = Z.filter(z => !z.dead);
   updFX(dt);
   shake = Math.max(0, shake - dt * 18);
@@ -1187,11 +1631,16 @@ function canDo(act, arg) {
     case 'upgrade': case 'upgradeN': { const b = S.slots[parseInt(arg, 10)]; return !!b && b.l < maxLevel(b.t) && afford(buildCost(b.t, b.l)); }
     case 'sell': return !!S.slots[+arg] && +arg !== HQ_SLOT;
     case 'recruit': return S.survivors.length < popCap() && afford(recruitCost());
-    case 'roleAdd': return roleCount('idle') > 0;
+    case 'roleAdd': return freeIdle().length > 0;
     case 'roleSub': return roleCount(arg) > 0;
     case 'research': { const r = RSMAP[arg]; return !has(arg) && r.req.every(has) && S.res.intel >= r.cost; }
-    case 'perk': { const p = PERKMAP[arg], l = perk(arg); return l < p.max && S.meta.beacons >= p.cost(l); }
-    case 'evac': return beaconsFor() > 0;
+    case 'perk': { const p = PERKMAP[arg], l = perk(arg); return !S.daily && l < p.max && S.meta.beacons >= p.cost(l); }
+    case 'evac': return !S.daily && beaconsFor() > 0;
+    case 'expedition': return canExpedition();
+    case 'ability': return canAbility(arg);
+    case 'setRole': { const [id, r] = String(arg).split(':'); const s = S.survivors.find(q => q.id === +id); return !!s && !s.away && s.role !== r && !!ROLES[r]; }
+    case 'daily': return !S.daily;
+    case 'dailyExit': return !!S.daily;
     default: return true;
   }
 }
@@ -1237,7 +1686,7 @@ function doAct(act, arg) {
       break;
     }
     case 'roleAdd': {
-      const s = S.survivors.find(q => q.role === 'idle');
+      const s = S.survivors.find(q => q.role === 'idle' && !q.away);
       s.role = arg; assign(s);
       if (arg === 'guard') refreshGuards();
       break;
@@ -1271,7 +1720,19 @@ function doAct(act, arg) {
     case 'export': showExport(); break;
     case 'import': showImport(); break;
     case 'tutorial': S.tutorial = !S.tutorial; break;
-    case 'deselect': sel = -1; break;
+    case 'deselect': sel = -1; selSurv = -1; break;
+    case 'expedition': startExpedition(arg); break;
+    case 'ability': useAbility(arg); break;
+    case 'setRole': {
+      const [id, r] = String(arg).split(':'), s = S.survivors.find(q => q.id === +id), was = s.role;
+      s.role = r;
+      if (s.st !== 'toHeal' && s.st !== 'heal') assign(s);
+      if (was === 'guard' || r === 'guard') refreshGuards();
+      break;
+    }
+    case 'daily': confirmDaily(); break;
+    case 'dailyExit': exitDaily(false); break;
+    case 'speed': S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]; break;
   }
   refreshPanel(true);
   uiTick();
@@ -1314,7 +1775,7 @@ function confirmReset() {
     [{ label: 'Cancel', cls: '' }, { label: 'Reset Save', cls: 'red', fn: hardReset }]);
 }
 function hardReset() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DAILY_KEY); } catch (e) { /* storage unavailable */ }
   startSector(null, false);
   logLines = []; log('A new compound. Good luck, commander.', 'info');
   save(); refreshPanel(true);
@@ -1322,6 +1783,7 @@ function hardReset() {
 function resetTransient() {
   Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
   ammoUsed = 0; ammoUseEMA = 0; histAcc = 0;
+  EP = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
   night = { queue: [], timer: 0, interval: 1, total: 0 };
   hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
   econ = computeRates({ scav: 0, farm: 0, nScav: 0, nFarm: 0 });
@@ -1335,14 +1797,14 @@ function seedSurvivors() {
 // ---------------------------------------------------------------- persistence
 function serialize() {
   S.savedAt = Date.now();
-  const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp })) });
+  const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp, hero: s.hero || null, away: !!s.away })) });
   return JSON.stringify(o);
 }
 function save() {
-  try { localStorage.setItem(SAVE_KEY, serialize()); return true; } catch (e) { return false; }
+  try { localStorage.setItem(S.daily ? DAILY_KEY : SAVE_KEY, serialize()); return true; } catch (e) { return false; }
 }
 function hydrate(d) {
-  if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
+  if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
   const st = newState(d.meta && typeof d.meta === 'object' ? d.meta : null);
   const num = (v, def) => (typeof v === 'number' && isFinite(v)) ? v : def;
   st.meta.sector = Math.max(1, num(st.meta.sector, 1) | 0); st.meta.beacons = Math.max(0, num(st.meta.beacons, 0) | 0);
@@ -1358,6 +1820,23 @@ function hydrate(d) {
   st.hordeDir = [-1, 0, 1, 2, 3].includes(d.hordeDir) ? d.hordeDir : -1;
   st.mod = MODS[d.mod] ? d.mod : 'none'; st.hard = !!d.hard; st.autoHorde = !!d.autoHorde;
   st.tutorial = d.tutorial !== false;
+  st.weather = WEATHER[d.weather] ? d.weather : 'clear';
+  st.speed = SPEEDS.includes(d.speed) ? d.speed : 1;
+  st.victory = !!d.victory; st.nightBreached = !!d.nightBreached;
+  if (d.heroCd && typeof d.heroCd === 'object') for (const h of HERO_IDS) st.heroCd[h] = Math.max(0, num(d.heroCd[h], 0));
+  if (d.heroJoined && typeof d.heroJoined === 'object') for (const h of HERO_IDS) if (d.heroJoined[h]) st.heroJoined[h] = true;
+  st.daily = typeof d.daily === 'string' ? d.daily.slice(0, 10) : null;
+  st.dailyMods = Array.isArray(d.dailyMods) ? d.dailyMods.filter(m => DAILY_MODS[m]).slice(0, 3) : [];
+  st.resumeDaily = typeof d.resumeDaily === 'string' ? d.resumeDaily.slice(0, 10) : null;
+  const ex = d.expedition;
+  st.expedition = ex && typeof ex === 'object' && EXPEDITIONS[ex.dest] && Array.isArray(ex.ids)
+    ? { dest: ex.dest, ids: ex.ids.filter(v => typeof v === 'number'), t: num(ex.t, 0), total: Math.max(1, num(ex.total, 1)) } : null;
+  const lf = st.meta.life || {};
+  st.meta.life = { kills: num(lf.kills, 0), bosses: num(lf.bosses, 0), expeditions: num(lf.expeditions, 0), cleanWave: !!lf.cleanWave };
+  const ach = {}; for (const a of ACH) if (st.meta.ach && st.meta.ach[a.id]) ach[a.id] = true;
+  st.meta.ach = ach;
+  const db = {}; for (const k in (st.meta.dailyBest || {})) if (/^\d{4}-\d\d-\d\d$/.test(k)) db[k] = num(st.meta.dailyBest[k], 0);
+  st.meta.dailyBest = db;
   for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));
   for (const k in st.stats) st.stats[k] = num(d.stats && d.stats[k], 0);
   if (d.research && typeof d.research === 'object') for (const r of RS) if (d.research[r.id]) st.research[r.id] = true;
@@ -1369,10 +1848,12 @@ function hydrate(d) {
     return {
       id: num(s && s.id, i + 1), name: String((s && s.name) || 'Survivor').slice(0, 20), role: ROLES[s && s.role] ? s.role : 'idle',
       energy: clamp(num(s && s.energy, 1), 0, 1), hp: clamp(num(s && s.hp, 100), 1, 100), trait: TRAITS[s && s.trait] ? s.trait : null, xp,
+      hero: HEROES[s && s.hero] ? s.hero : null, away: !!(s && s.away),
     };
   });
   st.nextSid = Math.max(st.nextSid, ...st.survivors.map(s => s.id + 1), 1);
   if (d.hist && typeof d.hist === 'object') for (const k of RES) if (Array.isArray(d.hist[k])) st.hist[k] = d.hist[k].filter(v => typeof v === 'number' && isFinite(v)).slice(-180);
+  if (!st.expedition) for (const s of st.survivors) s.away = false;
   st._walls = Array.isArray(d.walls) && d.walls.length === 4 ? d.walls.map(v => num(v, 0)) : null;
   return st;
 }
@@ -1386,8 +1867,8 @@ function adopt(st) {
   S.dayTimer = Math.min(S.dayTimer, S.dayLen);
   S.hqHp = clamp(S.hqHp, 1, hqMax());
 }
-function loadSave() {
-  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? hydrate(JSON.parse(raw)) : null; } catch (e) { return null; }
+function loadSave(key) {
+  try { const raw = localStorage.getItem(key || SAVE_KEY); return raw ? hydrate(JSON.parse(raw)) : null; } catch (e) { return null; }
 }
 function encodeSave() { return 'HF2:' + btoa(unescape(encodeURIComponent(serialize()))); }
 function decodeSave(code) {
@@ -1532,15 +2013,20 @@ function render() {
   drawDecals();
   drawWall();
   drawBuildings();
+  drawSky();
   drawNight();
   drawDirection();
   drawZombies();
   drawSurvivors();
   drawProjectiles();
   drawFX();
+  drawEP();
+  drawDrop();
+  drawWeather();
   drawSelection();
   drawTexts();
   ctx.restore();
+  drawFlash();
   drawBossBar();
   const breached = S.phase === 'night' && S.walls.some(v => v <= 0);
   if (breachFlash > 0.01 || breached) {
@@ -1798,6 +2284,20 @@ function drawZombies() {
         ctx.strokeStyle = 'rgba(200,120,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, z.r + 4 + Math.sin(z.wob) * 2, 0, TAU); ctx.stroke();
       }
       ctx.fillStyle = '#ffdd55'; ctx.fillRect(z.r - 5, -4, 2, 2); ctx.fillRect(z.r - 5, 2, 2, 2);
+    } else if (z.type === 'crawler') {
+      ctx.rotate(ang);
+      ctx.strokeStyle = d.col; ctx.lineWidth = 1.5;
+      for (let k = -1; k <= 1; k += 2) for (let j = 0; j < 2; j++) { const lg = Math.sin(z.wob * 2 + j * 2 + k) * 2; ctx.beginPath(); ctx.moveTo(-2 + j * 5, 0); ctx.lineTo(-4 + j * 6 + lg, k * 7); ctx.stroke(); }
+      ctx.fillStyle = z.hit > 0 ? '#ffffff' : d.col; ctx.beginPath(); ctx.ellipse(0, 0, z.r + 3, z.r - 1, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+    } else if (z.type === 'spitter') {
+      ctx.beginPath(); ctx.arc(0, 0, z.r, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8f27a'; ctx.beginPath(); ctx.arc(Math.cos(ang) * z.r * 0.8, Math.sin(ang) * z.r * 0.8, 3.2 + (z.st === 'spit' ? Math.sin(z.atk * 6) : 0), 0, TAU); ctx.fill();
+    } else if (z.type === 'screamer') {
+      ctx.beginPath(); ctx.arc(0, 0, z.r, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = `rgba(224,90,138,${0.25 + 0.2 * Math.sin(z.wob * 2)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, ZT.screamer.aura * (0.6 + 0.4 * ((z.wob * 0.5) % 1)), 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#2a0a14'; ctx.beginPath(); ctx.ellipse(Math.cos(ang) * 3, Math.sin(ang) * 3, 2.5, 3.5, ang, 0, TAU); ctx.fill();
     } else if (z.type === 'bloater') {
       const pr = z.r + Math.sin(z.wob * 1.5) * 1.2;
       ctx.beginPath(); ctx.arc(0, 0, pr, 0, TAU); ctx.fill(); ctx.stroke();
@@ -1815,6 +2315,8 @@ function drawZombies() {
       ctx.moveTo(-px * 1.6, -py * 1.6); ctx.lineTo(-px * 1.6 + Math.cos(ang) * (z.r + 3), -py * 1.6 + Math.sin(ang) * (z.r + 3)); ctx.stroke();
     }
     ctx.restore();
+    if (z.stun > 0) { ctx.fillStyle = '#cfe0ff'; ctx.font = '700 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('\u2726 \u2726', z.x, z.y - z.r - 10 + Math.sin(z.wob * 3) * 2); }
+    if (z.buff) { ctx.fillStyle = '#ff5d8a'; ctx.beginPath(); ctx.arc(z.x + z.r, z.y - z.r, 2, 0, TAU); ctx.fill(); }
     if (z.hp < z.max && !d.boss) {
       const w = z.r * 2 + 6, r = clamp(z.hp / z.max, 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(z.x - w / 2, z.y - z.r - 7, w, 3);
@@ -1825,6 +2327,7 @@ function drawZombies() {
 function drawSurvivors() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   for (const s of S.survivors) {
+    if (s.away) continue;
     const col = ROLES[s.role].c;
     const resting = s.st === 'rest' || s.st === 'shelter' || s.st === 'heal' || s.st === 'toHeal';
     let bob = 0;
@@ -1832,6 +2335,8 @@ function drawSurvivors() {
     else if (s.path.length) bob = Math.abs(Math.sin(s.anim * 10)) * -1.2;
     const x = s.x, y = s.y + bob;
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, s.y + 5, 5, 2.2, 0, 0, TAU); ctx.fill();
+    if (s.hero) { ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, TAU); ctx.stroke(); }
+    if (s.id === selSurv) { ctx.strokeStyle = `rgba(242,193,78,${0.6 + 0.4 * Math.sin(s.anim * 6)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12, 0, TAU); ctx.stroke(); }
     if (s.st === 'scavSearch') {
       const ph = (s.anim * 1.2) % 1;
       ctx.strokeStyle = `rgba(240,149,74,${1 - ph})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6 + ph * 14, 0, TAU); ctx.stroke();
@@ -1846,7 +2351,7 @@ function drawSurvivors() {
     ctx.globalAlpha = 1;
     if (s.hp < 100) { ctx.fillStyle = '#ff5d5d'; ctx.fillRect(x + 4, y - 7, 5, 1.6); ctx.fillRect(x + 5.7, y - 8.7, 1.6, 5); }
     if (s.st === 'scavBack') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x + 3, y - 2, 6, 6); ctx.strokeStyle = '#3d2a17'; ctx.lineWidth = 1; ctx.strokeRect(x + 3, y - 2, 6, 6); }
-    const tag = STATE_INFO[s.st] ? STATE_INFO[s.st][0] : '';
+    const tag = (s.hero ? '\u2605' : '') + (STATE_INFO[s.st] ? STATE_INFO[s.st][0] : '');
     ctx.font = '700 8px system-ui';
     const tw = ctx.measureText(tag).width + 6;
     ctx.fillStyle = 'rgba(10,12,15,0.78)'; ctx.fillRect(x - tw / 2, y - 18, tw, 10);
@@ -1915,6 +2420,54 @@ function drawTexts() {
   ctx.globalAlpha = 1;
 }
 
+// ---------------------------------------------------------------- v3 rendering: sky tint, weather, drops, spitter globs
+function drawSky() {
+  if (S.phase !== 'day') return;
+  const el = S.dayLen - S.dayTimer;
+  const dawn = clamp(1 - el / 6, 0, 1), dusk = clamp((15 - S.dayTimer) / 15, 0, 1);
+  if (dawn > 0.01 && S.wave > 1) { ctx.fillStyle = `rgba(255,150,190,${0.12 * dawn})`; ctx.fillRect(0, 0, W, H); }
+  if (dusk > 0.01) { ctx.fillStyle = `rgba(255,120,40,${0.13 * dusk})`; ctx.fillRect(0, 0, W, H); }
+  if (S.weather === 'heat') { ctx.fillStyle = 'rgba(255,140,40,0.07)'; ctx.fillRect(0, 0, W, H); }
+}
+function drawWeather() {
+  const t = performance.now() / 1000;
+  if (S.weather === 'rain' || S.weather === 'storm') {
+    const n = S.weather === 'storm' ? 170 : 110;
+    ctx.strokeStyle = 'rgba(170,190,220,0.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const sx = (i * 97.13) % W, sp = 380 + (i % 7) * 40;
+      const y = ((i * 53.7 + t * sp) % (H + 40)) - 20, x = (sx + y * 0.25) % W;
+      ctx.moveTo(x, y); ctx.lineTo(x - 3, y - 12);
+    }
+    ctx.stroke();
+  }
+  if (isFog()) {
+    for (let i = 0; i < 7; i++) {
+      const x = ((i * 173 + t * (8 + i * 2)) % (W + 300)) - 150, y = (i * 97) % H;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 220);
+      g.addColorStop(0, 'rgba(200,210,215,0.22)'); g.addColorStop(1, 'rgba(200,210,215,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 220, y - 220, 440, 440);
+    }
+  }
+}
+function drawEP() {
+  for (const p of EP) {
+    ctx.fillStyle = 'rgba(200,217,74,0.35)'; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#c8d94a'; ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, TAU); ctx.fill();
+  }
+}
+function drawDrop() {
+  if (!drop) return;
+  const t = performance.now() / 1000, b = Math.sin(t * 3) * 1.5, x = drop.x, y = drop.y;
+  ctx.strokeStyle = 'rgba(240,240,240,0.7)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x - 8, y - 6 + b); ctx.lineTo(x - 12, y - 22 + b); ctx.moveTo(x + 8, y - 6 + b); ctx.lineTo(x + 12, y - 22 + b); ctx.stroke();
+  ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.arc(x, y - 22 + b, 13, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#7a5530'; ctx.fillRect(x - 8, y - 7 + b, 16, 14);
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 8, y - 7 + b, 16, 14);
+  if (Math.sin(t * 8) > 0) { ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(x, y - 9 + b, 2, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * Math.sin(t * 4)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.stroke();
+}
+function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${0.35 * flashT})`; ctx.fillRect(0, 0, W, H); } }
 // ---------------------------------------------------------------- UI
 let tab = 'build', lastPanel = '', lastLog = '', tipRes = null, lastHL = null, histT = 0;
 const chipEls = {};
@@ -2006,29 +2559,69 @@ function uiTick() {
   const why = S.autoHorde && S.phase === 'day' ? autoReady() : '';
   ba.textContent = 'Auto: ' + (S.autoHorde ? (why ? 'Waiting' : 'On') : 'Off');
   ba.title = S.autoHorde ? (why ? `Auto-horde is waiting: ${why}.` : 'Auto-horde will start the next horde early once 5 seconds of day have passed.') : 'Automatically start the horde early when your defenses are ready (A)';
+  const wx = $('#weather'), W0 = WEATHER[S.weather] || WEATHER.clear;
+  const wxh = `${W0.icon} ${W0.name}`;
+  if (wx.dataset.h !== wxh) { wx.textContent = wxh; wx.dataset.h = wxh; wx.title = `Weather: ${W0.name}. ${W0.desc}`; }
+  $('#btnSpeed').textContent = S.speed + 'x';
+  $('#btnSpeed').classList.toggle('on', S.speed > 1);
+  abilityBar();
   const wr = minWallRatio(), hr = clamp(S.hqHp / hqMax(), 0, 1);
   $('#wallbar').style.width = (wr * 100).toFixed(1) + '%';
   $('#wallbar').style.background = wr > 0.5 ? '#9aa6b4' : wr > 0.2 ? '#f2c14e' : '#ff5d5d';
   $('#hqbar').style.width = (hr * 100).toFixed(1) + '%';
   $('#hqbar').style.background = hr > 0.5 ? '#5fc46a' : hr > 0.25 ? '#f2c14e' : '#ff5d5d';
   checkGoals();
+  checkAch();
   refreshPanel(false);
   for (const el of document.querySelectorAll('#panel [data-act]')) el.disabled = !canDo(el.dataset.act, el.dataset.arg);
   for (const el of document.querySelectorAll('#panel .cost')) el.classList.toggle('lack', S.res[el.dataset.r] + 1e-6 < +el.dataset.a);
-  const ro = $('#roster'); if (ro) ro.innerHTML = rosterHTML();
+  const ro = $('#roster'); if (ro) { const rh = rosterHTML(); if (ro.dataset.h !== rh) { ro.innerHTML = rh; ro.dataset.h = rh; } }
+  const sd = $('#survDetail'); if (sd) { const dh = survDetailHTML(); if (sd.dataset.h !== dh) { sd.innerHTML = dh; sd.dataset.h = dh; } for (const el of sd.querySelectorAll('[data-act]')) el.disabled = !canDo(el.dataset.act, el.dataset.arg); }
+  const xb = $('#expBox'); if (xb) { const eh = expStatusHTML(); if (xb.dataset.h !== eh) { xb.innerHTML = eh; xb.dataset.h = eh; } }
   const stt = $('#statsbox'); if (stt) stt.innerHTML = statsHTML();
   const hc = $('#histcv'); if (hc && performance.now() - histT > 1000) { histT = performance.now(); drawHist(hc); }
   const rdot = document.querySelector('[data-tab="research"]');
   const rh = 'Research' + (RS.some(r => canDo('research', r.id)) ? '<span class="dot"></span>' : '');
   if (rdot.innerHTML !== rh) rdot.innerHTML = rh;
   const sdot = document.querySelector('[data-tab="sector"]');
-  const sh = 'Sector' + (PERKS.some(p => canDo('perk', p.id)) || canDo('evac') ? '<span class="dot"></span>' : '');
+  const sh = 'Sector' + (S.daily ? '<small class="dtag">DAILY</small>' : '') + (PERKS.some(p => canDo('perk', p.id)) || canDo('evac') ? '<span class="dot"></span>' : '');
   if (sdot.innerHTML !== sh) sdot.innerHTML = sh;
   const logH = logLines.map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   if (logH !== lastLog) { $('#log').innerHTML = logH; lastLog = logH; }
   $('#btnSound').textContent = 'Sound: ' + (S.sound ? 'On' : 'Off');
   applyHighlight();
   ambience();
+}
+function abilityBar() {
+  const box = $('#abilities');
+  const ids = HERO_IDS.filter(id => heroOf(id));
+  const h = ids.map(id => {
+    const hd = HEROES[id], cd = Math.ceil(S.heroCd[id] || 0), s = heroOf(id);
+    const lab = s.away ? 'away' : cd > 0 ? fmtTime(cd) : 'ready';
+    return `<button class="btn abil${cd > 0 || s.away ? '' : ' ready'}" data-act="ability" data-arg="${id}" title="${esc(hd.name)}: ${esc(hd.ability)} (${hd.key.toUpperCase()}). ${esc(hd.desc)} Cooldown ${hd.cd}s.">${esc(hd.ability)}<small>${hd.key.toUpperCase()} · ${lab}</small></button>`;
+  }).join('');
+  if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; }
+  for (const el of box.querySelectorAll('[data-act]')) el.disabled = !canDo('ability', el.dataset.arg);
+}
+function survDetailHTML() {
+  const s = S.survivors.find(q => q.id === selSurv);
+  if (!s) return '<div class="sub">Click a survivor on the map or in the roster to see their details.</div>';
+  const si = STATE_INFO[s.st] || ['', s.st], hd = s.hero ? HEROES[s.hero] : null;
+  const lv = ROLE_ORDER.map(r => `<span>${ROLES[r].name}</span><span>Lv ${jobLv(s, r)}</span>`).join('');
+  return `<div class="row"><div class="grow"><div class="nm2">${hd ? '★ ' : ''}${esc(s.name)}${s.trait ? `<span class="tr">${TRAITS[s.trait].name}</span>` : ''}</div>
+    <div class="sub">${si[1]}, ${Math.round(clamp(s.hp, 0, 100))}% health, ${Math.round(clamp(s.energy, 0, 1) * 100)}% energy</div>
+    ${s.trait ? `<div class="sub" style="color:#c9a96a">${TRAITS[s.trait].desc}</div>` : ''}
+    ${hd ? `<div class="sub" style="color:var(--accent)">Hero ability: ${esc(hd.ability)} (${hd.key.toUpperCase()}). ${esc(hd.desc)}</div>` : ''}</div>
+    <button class="btn sm" data-act="deselect" title="Esc">✕</button></div>
+    <div class="kv" style="margin-top:6px">${lv}</div>
+    <div class="btnrow" style="margin-top:6px;flex-wrap:wrap">${['idle'].concat(ROLE_ORDER).map(r => `<button class="btn sm${s.role === r ? ' on' : ''}" data-act="setRole" data-arg="${s.id}:${r}">${ROLES[r].name}</button>`).join('')}</div>`;
+}
+function expStatusHTML() {
+  const ex = S.expedition;
+  if (!ex) return `<div class="sub">${freeIdle().length ? `Up to 3 idle survivors (${Math.min(3, freeIdle().length)} available) will go. Expeditions leave by day and keep going at night.` : 'Set survivors to Idle to send them on an expedition.'}</div>`;
+  const def = EXPEDITIONS[ex.dest], names = S.survivors.filter(s => ex.ids.includes(s.id)).map(s => esc(s.name)).join(', ');
+  return `<div class="nm2">${def.name}</div><div class="sub">${names}: back in ${fmtTime(Math.max(0, ex.t))}</div>
+    <div class="bar" style="margin-top:4px"><i style="width:${(100 * (1 - ex.t / ex.total)).toFixed(1)}%;background:var(--accent)"></i></div>`;
 }
 function applyHighlight() {
   if (lastHL && !lastHL.isConnected) lastHL = null;
@@ -2119,12 +2712,21 @@ function survHTML() {
     <div class="sub">${n >= cap ? 'Build a Shelter or upgrade the HQ for more room.' : 'Recruit survivors with Food. Most arrive with a trait.'}</div>
     <div class="costs">${costStr(recruitCost())}</div></div><button class="btn pri sm" data-act="recruit">Recruit</button></div></div>`;
   h += `<h3>Job assignments</h3><div class="card">`;
-  h += `<div class="roleRow"><span class="pip" style="background:${ROLES.idle.c}"></span><div class="grow"><div class="nm2">Idle</div><div class="sub">${ROLES.idle.desc}</div></div><div class="cnt">${roleCount('idle')}</div></div>`;
+  h += `<div class="roleRow"><span class="pip" style="background:${ROLES.idle.c}"></span><div class="grow"><div class="nm2">Idle</div><div class="sub">${ROLES.idle.desc}</div></div><div class="cnt">${freeIdle().length}</div></div>`;
+  if (S.expedition) h += `<div class="roleRow"><span class="pip" style="background:#c9a96a"></span><div class="grow"><div class="nm2">On expedition</div><div class="sub">Away from the compound.</div></div><div class="cnt">${S.survivors.filter(s => s.away).length}</div></div>`;
   for (const r of ROLE_ORDER) {
     h += `<div class="roleRow"><span class="pip" style="background:${ROLES[r].c}"></span><div class="grow"><div class="nm2">${ROLES[r].name}</div><div class="sub">${ROLES[r].desc}</div></div>
       <button class="btn sm" data-act="roleSub" data-arg="${r}">−</button><div class="cnt">${roleCount(r)}</div><button class="btn sm" data-act="roleAdd" data-arg="${r}">+</button></div>`;
   }
-  h += `</div><h3>Roster</h3><div class="card roster" id="roster"></div>
+  h += `</div><h3>Selected survivor</h3><div class="card" id="survDetail"></div>`;
+  h += `<h3>Expeditions</h3><div class="card" id="expBox"></div>`;
+  for (const id in EXPEDITIONS) {
+    const d = EXPEDITIONS[id], lt = d.loot(S.wave);
+    h += `<div class="card"><div class="row"><div class="grow"><div class="nm2">${d.name} <span class="sub">${fmtTime(d.time)}, ${Math.round(d.risk * 100)}% risk</span></div>
+      <div class="sub">${d.desc} Solo haul: ${Object.keys(lt).map(k => `${fmt(lt[k] * prodMult())} ${RI[k].name}`).join(', ')} (x1.7 for 2, x2.3 for 3).</div></div>
+      <button class="btn sm" data-act="expedition" data-arg="${id}">Send</button></div></div>`;
+  }
+  h += `<h3>Roster</h3><div class="card roster" id="roster"></div>
     <div class="sub">Survivors gain job levels (+8% output each, up to 10) by working. They tire and rest below 15% energy. Zombies at the wall or inside it can injure guards and repairers. Badly hurt survivors may die.</div>
     <h3 style="margin-top:10px">Traits</h3><div class="card sub">${TRAIT_IDS.map(t => `<b style="color:#c9a96a">${TRAITS[t].name}</b>: ${TRAITS[t].desc}`).join('<br>')}</div>`;
   return h;
@@ -2134,8 +2736,8 @@ function rosterHTML() {
     const si = STATE_INFO[s.st] || ['', s.st];
     const e = clamp(s.energy, 0, 1), hp = clamp(s.hp, 0, 100) / 100;
     const jl = s.role === 'idle' ? '' : ` Lv ${jobLv(s, s.role)}`;
-    return `<div class="r"><span><span class="pip" style="background:${ROLES[s.role].c}"></span>${esc(s.name)}${s.trait ? `<span class="tr">${TRAITS[s.trait].name}</span>` : ''}</span>
-      <span class="sub">${ROLES[s.role].name}${jl}</span><span class="st">${si[1]}</span>
+    return `<div class="r${s.id === selSurv ? ' on' : ''}" data-surv="${s.id}"><span><span class="pip" style="background:${s.away ? '#c9a96a' : ROLES[s.role].c}"></span>${s.hero ? '★ ' : ''}${esc(s.name)}${s.trait ? `<span class="tr">${TRAITS[s.trait].name}</span>` : ''}</span>
+      <span class="sub">${s.away ? 'Expedition' : ROLES[s.role].name + jl}</span><span class="st">${si[1]}</span>
       <div title="Energy ${Math.round(e * 100)}%, Health ${Math.round(hp * 100)}%"><div class="ebar"><i style="width:${(e * 100).toFixed(0)}%;background:${e > 0.35 ? '#7fd4ff' : '#ff9b5d'}"></i></div>
       <div class="ebar"><i style="width:${(hp * 100).toFixed(0)}%;background:${hp > 0.5 ? '#5fc46a' : '#ff5d5d'}"></i></div></div></div>`;
   }).join('');
@@ -2162,6 +2764,19 @@ function sectorHTML() {
     <div class="kv" style="margin-top:6px"><span>Unspent Beacons</span><span style="color:var(--accent)">${S.meta.beacons}</span>
     <span>Beacons earned (all time)</span><span>${S.meta.earned || 0}</span>
     <span>Horde toughness</span><span>+${Math.round((waveHpMult(1) - 1) * 100)}%</span><span>Evacuations</span><span>${S.meta.evacs}</span></div></div>`;
+  const td = todayStr();
+  h += `<h3>Daily challenge</h3><div class="card">`;
+  if (S.daily) h += `<div class="nm2">Daily run ${S.daily}</div><div class="sub">${S.dailyMods.map(m => `<b style="color:var(--accent)">${DAILY_MODS[m].name}:</b> ${DAILY_MODS[m].desc}`).join('<br>')}</div>
+    <div class="sub" style="margin-top:4px">One life: an overrun ends the run. Beacon upgrades are off and nothing here affects your main compound except the best-wave record.</div>
+    <div class="row" style="margin-top:6px"><div class="grow">Wave ${S.wave}</div><button class="btn sm" data-act="dailyExit">Return to main compound</button></div>`;
+  else {
+    const past = Object.keys(S.meta.dailyBest || {}).sort().reverse().slice(0, 5);
+    h += `<div class="sub">Today: ${dailyModsFor(td).map(m => DAILY_MODS[m].name).join(', ')}, ${MODS[dailyCondFor(td)].name}. Same modifiers for everyone, one life.</div>
+    <div class="row" style="margin-top:6px"><div class="grow">Best today: <b style="color:var(--accent)">wave ${S.meta.dailyBest[td] || 0}</b></div><button class="btn pri sm" data-act="daily">Play daily</button></div>
+    ${past.length ? `<div class="kv" style="margin-top:6px">${past.map(d => `<span>${d}</span><span>wave ${S.meta.dailyBest[d]}</span>`).join('')}</div>` : ''}`;
+  }
+  h += `</div>`;
+  h += `<h3>Achievements <span class="sub">${achCount()}/${ACH.length}, +${2 * achCount()}% production</span></h3><div class="card ach">${ACH.map(a => `<div class="${S.meta.ach[a.id] ? 'got' : ''}" title="${esc(a.desc)}"><b>${S.meta.ach[a.id] ? '✓' : '○'} ${a.name}</b><span class="sub">${a.desc}</span></div>`).join('')}</div>`;
   h += `<h3>Beacon upgrades</h3><div class="sub" style="margin-bottom:6px">Permanent across all sectors. Earn Beacons by evacuating.</div>`;
   for (const p of PERKS) {
     const l = perk(p.id), maxed = l >= p.max;
@@ -2204,7 +2819,8 @@ function statsHTML() {
     <span>Best wave (all sectors)</span><span>${S.meta.bestWave}</span><span>Zombies destroyed</span><span>${fmt(S.stats.kills)}</span>
     <span>Behemoths destroyed</span><span>${S.stats.bosses}</span><span>Early hordes triggered</span><span>${S.stats.early}</span>
     <span>Overruns</span><span>${S.stats.overruns}</span><span>Survivors lost</span><span>${S.stats.deaths}</span>
-    <span>Time played (this sector)</span><span>${fmtTime(S.stats.playTime)}</span></div>`;
+    <span>Time played (this sector)</span><span>${fmtTime(S.stats.playTime)}</span>
+    <span>Zombies destroyed (lifetime)</span><span>${fmt(life().kills)}</span><span>Expeditions completed</span><span>${life().expeditions}</span></div>`;
 }
 function log(msg, cls) { logLines.unshift({ msg, cls: cls || 'info' }); if (logLines.length > 8) logLines.length = 8; }
 function toast(msg, cls) {
@@ -2227,7 +2843,7 @@ function closeModal() { $('#modal').classList.remove('on'); }
 function showKeys() {
   const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
     ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],
-    ['Space', 'Trigger the horde early'], ['A', 'Toggle auto-horde'], ['M', 'Toggle sound'], ['Esc', 'Close a dialog or clear the selection'], ['?', 'Show this list']];
+    ['Space', 'Trigger the horde early'], ['Z X C', 'Hero abilities (Barrage, Field Surgery, Flashbang)'], ['.', 'Change game speed (1x, 2x, 4x)'], ['Click a survivor', 'Show their details and change their job'], ['A', 'Toggle auto-horde'], ['M', 'Toggle sound'], ['Esc', 'Close a dialog or clear the selection'], ['?', 'Show this list']];
   showModal('Keyboard shortcuts', `<div class="keys">${rows.map(r => `<span><kbd>${r[0]}</kbd></span><span>${r[1]}</span>`).join('')}</div>`, [{ label: 'Close', cls: 'pri' }]);
 }
 
@@ -2244,7 +2860,12 @@ function slotAt(x, y) {
 cv.addEventListener('mousemove', e => { const p = canvasPos(e); hover = slotAt(p.x, p.y); });
 cv.addEventListener('mouseleave', () => { hover = -1; });
 cv.addEventListener('click', e => {
-  const p = canvasPos(e), i = slotAt(p.x, p.y);
+  const p = canvasPos(e);
+  if (drop && Math.hypot(p.x - drop.x, p.y - drop.y) < 22) { collectDrop('Supply drop collected'); return; }
+  let best = null, bd = 10;
+  for (const s of S.survivors) { if (s.away) continue; const d = Math.hypot(p.x - s.x, p.y - s.y); if (d < bd) { bd = d; best = s; } }
+  if (best) { selSurv = best.id; if (tab !== 'surv') setTab('surv'); else { refreshPanel(true); uiTick(); } const sd = $('#survDetail'); if (sd) sd.scrollIntoView({ block: 'nearest' }); return; }
+  const i = slotAt(p.x, p.y);
   sel = (i === sel) ? -1 : i;
   if (tab !== 'build') setTab('build');
   refreshPanel(true); uiTick();
@@ -2259,6 +2880,8 @@ document.addEventListener('click', e => {
     if (r !== false && modalGen === gen) closeModal();
     return;
   }
+  const sv = e.target.closest('[data-surv]');
+  if (sv) { selSurv = +sv.dataset.surv; uiTick(); return; }
   const a = e.target.closest('[data-act]');
   if (a && !a.disabled) doAct(a.dataset.act, a.dataset.arg);
   if (tipRes && !e.target.closest('.chip')) { tipRes = null; renderTip(); }
@@ -2266,7 +2889,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const typing = e.target.closest && e.target.closest('textarea,input');
   const modalOn = $('#modal').classList.contains('on');
-  if (e.key === 'Escape') { if (modalOn) closeModal(); else { sel = -1; refreshPanel(true); } return; }
+  if (e.key === 'Escape') { if (modalOn) closeModal(); else { sel = -1; selSurv = -1; refreshPanel(true); } return; }
   if (typing || modalOn || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   const tabs = { q: 'build', w: 'surv', e: 'research', r: 'sector' };
@@ -2278,6 +2901,9 @@ document.addEventListener('keydown', e => {
   if (k === 'U' && sel >= 0) { doAct('upgradeN', `${sel}:99`); return; }
   if (k.toLowerCase() === 'a' && autoUnlocked()) { S.autoHorde = !S.autoHorde; toast('Auto-horde ' + (S.autoHorde ? 'on' : 'off')); uiTick(); return; }
   if (k.toLowerCase() === 'm') { toggleSound(); return; }
+  const hk = HERO_IDS.find(id => HEROES[id].key === k.toLowerCase());
+  if (hk) { if (canDo('ability', hk)) doAct('ability', hk); return; }
+  if (k === '.' || k === '>') { doAct('speed'); return; }
   if (k === '?' || k.toLowerCase() === 'h') { showKeys(); return; }
   const mv = { ArrowUp: -GRID, ArrowDown: GRID, ArrowLeft: -1, ArrowRight: 1 }[k];
   if (mv) {
@@ -2302,6 +2928,7 @@ $('#btnAuto').addEventListener('click', () => { S.autoHorde = !S.autoHorde; uiTi
 $('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable. Use Export in the Sector tab.', ok ? 'good' : 'warn'); });
 $('#btnSound').addEventListener('click', toggleSound);
 $('#btnKeys').addEventListener('click', showKeys);
+$('#btnSpeed').addEventListener('click', () => doAct('speed'));
 window.addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -2317,7 +2944,8 @@ function frame(now) {
     raw = 0;
   }
   const dt = Math.min(raw, 0.1);       // delta-time clamp
-  update(dt);
+  const steps = SPEEDS.includes(S.speed) ? S.speed : 1;
+  for (let i = 0; i < steps; i++) update(dt);
   render();
   uiAcc += dt;
   if (uiAcc >= 0.2) { uiAcc = 0; uiTick(); }
@@ -2328,8 +2956,17 @@ function frame(now) {
 function boot() {
   setupCanvas();
   buildResbar();
-  const loaded = loadSave();
+  let loaded = loadSave();
   let offlineReport = null;
+  if (loaded && loaded.resumeDaily) {            // were we in a daily run when the page closed?
+    const dsave = loadSave(DAILY_KEY);
+    if (loaded.resumeDaily === todayStr() && dsave && dsave.daily === loaded.resumeDaily) loaded = dsave;
+    else {
+      if (dsave && dsave.daily) loaded.meta.dailyBest[dsave.daily] = Math.max(loaded.meta.dailyBest[dsave.daily] || 0, dsave.wave - 1);
+      loaded.resumeDaily = null;
+      try { localStorage.removeItem(DAILY_KEY); } catch (e) { /* storage unavailable */ }
+    }
+  }
   if (loaded) {
     adopt(loaded);
     const away = Math.max(0, (Date.now() - (S.savedAt || Date.now())) / 1000);
@@ -2341,8 +2978,11 @@ function boot() {
       for (const s of S.survivors) { s.energy = Math.max(s.energy, 0.8); if (away > 120) s.hp = 100; }
       offlineReport = { away, eff, gains: Object.fromEntries(RES.map(k => [k, S.res[k] - before[k]])) };
     }
+    if (S.expedition && away > 0) S.expedition.t -= Math.min(away, offlineCap());
     S.survivors.forEach(assign);
-    log(`Welcome back to Sector ${S.meta.sector}.`, 'info');
+    if (S.expedition && S.expedition.t <= 0) returnExpedition();
+    if (S.phase === 'day' && S.dayTimer > S.dayLen * 0.3) planEvent();
+    log(S.daily ? `Resuming daily challenge ${S.daily}.` : `Welcome back to Sector ${S.meta.sector}.`, 'info');
   } else {
     startSector(null, false);
     log('Tip: press ? for keyboard shortcuts.', 'info');
@@ -2368,8 +3008,25 @@ function boot() {
   }
   save();
   setInterval(save, 5000);
+  setupPWA();
   lastT = performance.now();
   requestAnimationFrame(frame);
+}
+function setupPWA() {
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname))
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) { /* not available (sandboxed frame or file://) */ }
+  let deferred = null;
+  const bi = $('#btnInstall');
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; bi.style.display = ''; });
+  bi.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    try { await deferred.userChoice; } catch (e) { /* dismissed */ }
+    deferred = null; bi.style.display = 'none';
+  });
+  window.addEventListener('appinstalled', () => { bi.style.display = 'none'; toast('HOLDFAST installed', 'good'); });
 }
 boot();
 </script>

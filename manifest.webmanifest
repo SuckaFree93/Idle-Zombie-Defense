@@ -1,0 +1,17 @@
+{
+  "name": "HOLDFAST: Idle Zombie Defense",
+  "short_name": "HOLDFAST",
+  "description": "An idle zombie survival base-builder. Build, assign survivors, and hold the walls night after night.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14171c",
+  "theme_color": "#14171c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
