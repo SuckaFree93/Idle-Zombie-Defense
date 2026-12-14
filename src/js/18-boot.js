@@ -65,7 +65,7 @@ function boot() {
 }
 function setupPWA() {
   try {
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname))
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic|itch\.(zone|io)$/.test(location.hostname))
       navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) { /* not available (sandboxed frame or file://) */ }
   let deferred = null;

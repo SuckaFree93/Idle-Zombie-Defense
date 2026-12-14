@@ -54,6 +54,10 @@ Open the game page in Chrome, Edge or Safari and use **Install** in the header (
 
 ![Phone layout](docs/mobile.png)
 
+## Publish on itch.io
+
+Run `npm run itch` to build `dist/holdfast-itch.zip`, then follow [docs/itch/STORE.md](docs/itch/STORE.md) for the upload settings and page text.
+
 ## Development
 
 The game ships as one `index.html`, built from modules in `src/`:
