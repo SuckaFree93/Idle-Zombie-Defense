@@ -142,6 +142,29 @@ try {
   check('phone layout fits 390px', await mp.evaluate(() => document.documentElement.scrollWidth <= 392));
   await mob.close();
 
+  // ---- release safety: unreadable saves, backups, prefs, a second tab, crash screen
+  const rc = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ra = await rc.newPage(); watch(ra);
+  await ra.goto(URL); await ra.waitForTimeout(500);
+  await ra.evaluate(() => {
+    closeModal(); S.wave = 9; lastBakAt = 0; save();
+    doAct('motion'); doAct('volume');
+    tabLocked = true;                                  // stop the pagehide save from repairing the bad save
+    localStorage.setItem(SAVE_KEY, '{not json');
+  });
+  await ra.reload(); await ra.waitForTimeout(600);
+  const rec = await ra.evaluate(() => ({ title: $('#mtitle').textContent, wave: S.wave, kept: localStorage.getItem(BAD_KEY), rm: PREFS.reduceMotion, vol: PREFS.vol }));
+  check('unreadable save is kept and the backup loads', rec.title === 'Save recovered' && rec.wave === 9 && rec.kept === '{not json', JSON.stringify(rec));
+  check('settings persist across reload', rec.rm === true && rec.vol === 0.5, JSON.stringify(rec));
+  await ra.evaluate(() => closeModal());
+  const rb = await rc.newPage(); watch(rb);
+  await rb.goto(URL); await rb.waitForTimeout(1500);
+  const tabs = { a: await ra.evaluate(() => [tabLocked, $('#mtitle').textContent]), b: await rb.evaluate(() => [tabLocked, S.wave]) };
+  check('a second tab takes over and the first one pauses', tabs.a[0] === true && tabs.a[1] === 'Playing in another tab' && tabs.b[0] === false && tabs.b[1] === 9, JSON.stringify(tabs));
+  const rcCrash = await rb.evaluate(() => { const ce = console.error; console.error = () => {}; reportCrash(new Error('test crash')); console.error = ce; return $('#mtitle').textContent; });
+  check('crash screen offers the save code', rcCrash === 'Something went wrong');
+  await rc.close();
+
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 } catch (e) {
   console.error(e); failed++;

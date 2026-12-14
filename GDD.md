@@ -359,3 +359,13 @@ Each survivor is an autonomous agent with a **role** (player-assigned job) and a
 - **Tests:** `tests/playtest.mjs` drives the real page in headless Chromium. It checks a 12-minute bot run, events, heroes, expeditions, speed, map selection, save codes, reload persistence, v1/v2 migration, the daily flow, the wave 50 ending, all tabs, the 390 px layout and the console for errors.
 - **PWA:** a web manifest, icons and a service worker (network-first for the page, cache-first for assets) make the game installable and playable offline. The worker only registers on http(s).
 - **Hosting:** a GitHub Actions workflow publishes `main` to GitHub Pages.
+
+## 10. Release Hardening (v3.1)
+
+- **Save safety:** the game saves when the tab is hidden or closed, not only every 5 seconds. A backup copy is written at most once a minute (`holdfast_save_v1_bak`). A save that exists but can't be read is moved to `holdfast_save_v1_unreadable` instead of being overwritten, the backup loads, and the player is told. Saves are stamped with the last time the game actually ran, so a hidden tab no longer eats offline progress.
+- **One tab owns the save:** opening the game in a second tab makes the older tab save and pause, and the new tab reloads once to pick up that save.
+- **Crash screen:** an error no longer stops the game loop. The player sees the error with their save code and can keep playing or reload.
+- **Settings:** Reduce motion (follows the device setting by default; turns off screen shake and dims lightning) and a volume control, stored per device in `holdfast_prefs_v1`.
+- **Updates:** when a new version's service worker takes over, an Update button appears in the header.
+- **Stuck players:** after two overruns in a row, the overrun dialog points to evacuating and shows the Beacons it would earn.
+- **Sharing:** Open Graph and Twitter card tags with a 1200x630 preview image, a 32 px favicon, and a canonical URL on the Vercel site.

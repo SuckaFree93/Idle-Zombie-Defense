@@ -7,7 +7,20 @@
 <meta name="theme-color" content="#14171c">
 <meta name="description" content="An idle zombie survival base-builder in your browser. Build, assign survivors, and hold the walls night after night.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="canonical" href="https://holdfast-zombie-defense.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HOLDFAST">
+<meta property="og:title" content="HOLDFAST: Idle Zombie Defense">
+<meta property="og:description" content="Build a walled compound, put survivors to work, and hold the walls against a bigger horde every night. Free in your browser, keeps going while you're away.">
+<meta property="og:url" content="https://holdfast-zombie-defense.vercel.app/">
+<meta property="og:image" content="https://holdfast-zombie-defense.vercel.app/docs/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A night attack on a walled survivor compound in HOLDFAST">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="HOLDFAST">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures and four turret types on a walled compound grid, assign survivors with traits and job levels to scavenge, farm, guard or repair, and defend each wall side against directional nightly hordes and boss nights. It has a minimalist dark interface with resource breakdowns, research, offline progress, save codes and a prestige evacuation with a Beacon upgrade tree. Day events, weather, expeditions, hero abilities, achievements and a seeded daily challenge add variety, with 1x/2x/4x speed. Similar to idle tower defense and incremental games.">
 <style>
@@ -179,6 +192,7 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
     <div class="brand">HOLD<span>FAST</span><small>IDLE ZOMBIE DEFENSE</small></div>
     <div id="resbar"></div>
     <div class="hbtns">
+      <button class="btn pri" id="btnUpdate" style="display:none" title="A new version is ready: save and reload">Update</button>
       <button class="btn pri" id="btnInstall" style="display:none" title="Install HOLDFAST as an app that works offline">Install</button>
       <button class="btn" id="btnKeys" title="Keyboard shortcuts (?)">Keys</button>
       <button class="btn" id="btnSound" title="Synthesized sound effects and night ambience (M)">Sound: Off</button>
@@ -243,7 +257,7 @@ kbd{background:#232933;border:1px solid #3a4250;border-bottom-width:2px;border-r
 <script>
 'use strict';
 /* =====================================================================
-   HOLDFAST: Idle Zombie Defense (v2)
+   HOLDFAST: Idle Zombie Defense (v3.1)
    Architecture:
      STATE      -> S (serializable) + transient arrays (Z, P, FX, TXT, T)
      SIMULATION -> update(dt): econStep, updWave, updSurvivor, updZombie,
@@ -1215,7 +1229,7 @@ function endNight() {
   const rm = (S.hard ? 1.5 : 1) * (S.mod === 'long' ? 1.3 : 1);
   const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult() * rm), intel: Math.round((3 + n) * b * rm * (S.mod === 'iron' ? 1.25 : 1)) };
   gain(rw);
-  S.stats.wavesCleared++;
+  S.stats.wavesCleared++; overrunStreak = 0;
   S.meta.bestWave = Math.max(S.meta.bestWave, n);
   S.wave++;
   S.phase = 'day'; S.dayLen = dayLength(S.wave); S.dayTimer = S.dayLen; S.earlyBonus = 1;
@@ -1269,7 +1283,7 @@ function overrun() {
   for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k) * 0.5;
   S.hqHp = hqMax() * 0.5;
   S.phase = 'day'; S.dayLen = 30; S.dayTimer = 30; S.earlyBonus = 1;
-  S.stats.overruns++;
+  S.stats.overruns++; overrunStreak++;
   const hurt = [];
   for (const s of S.survivors.slice()) if (Math.random() < 0.35) { const was = S.survivors.length; hurtSurvivor(s, rand(40, 90)); if (S.survivors.length < was) hurt.push(s.name + ' (killed)'); else hurt.push(s.name); }
   for (const s of S.survivors) if (s.st === 'shelter') assign(s);
@@ -1281,7 +1295,8 @@ function overrun() {
     <div class="gain"><span>Food lost</span><b class="neg">-${fmt(lost.food)}</b></div>
     <div class="gain"><span>Ammo lost</span><b class="neg">-${fmt(lost.ammo)}</b></div>
     ${hurt.length ? `<div class="gain"><span>Casualties</span><b class="neg">${esc(hurt.join(', '))}</b></div>` : ''}
-    <p>Wave ${S.wave} regroups in 30 seconds. Try more turrets, a Barricade on the side they hit, or a Repair crew.</p>`,
+    <p>Wave ${S.wave} regroups in 30 seconds. Try more turrets, a Barricade on the side they hit, or a Repair crew.</p>
+    ${overrunStreak >= 2 && canDo('evac') ? `<p><b style="color:var(--accent)">Stuck?</b> This sector may be at its limit. Evacuating now earns <b style="color:var(--accent)">${beaconsFor()} Beacons</b> for permanent upgrades that make every later sector easier (Sector tab).</p>` : ''}`,
     [{ label: 'Rebuild', cls: 'pri' }]);
   sfx('alarm');
   save();
@@ -1716,10 +1731,12 @@ function doAct(act, arg) {
     }
     case 'evac': confirmEvac(); break;
     case 'reset': confirmReset(); break;
-    case 'savenow': toast(save() ? 'Game saved' : 'Save failed: storage unavailable', 'good'); break;
+    case 'savenow': if (save(true)) toast('Game saved', 'good'); break;
     case 'export': showExport(); break;
     case 'import': showImport(); break;
     case 'tutorial': S.tutorial = !S.tutorial; break;
+    case 'motion': PREFS.reduceMotion = !PREFS.reduceMotion; savePrefs(); break;
+    case 'volume': PREFS.vol = VOLUMES[(VOLUMES.indexOf(PREFS.vol) + 1) % VOLUMES.length]; savePrefs(); if (masterGain) masterGain.gain.value = PREFS.vol; if (S.sound) sfx('build'); break;
     case 'deselect': sel = -1; selSurv = -1; break;
     case 'expedition': startExpedition(arg); break;
     case 'ability': useAbility(arg); break;
@@ -1796,13 +1813,11 @@ function seedSurvivors() {
 
 // ---------------------------------------------------------------- persistence
 function serialize() {
-  S.savedAt = Date.now();
+  S.savedAt = lastLiveAt;
   const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp, hero: s.hero || null, away: !!s.away })) });
   return JSON.stringify(o);
 }
-function save() {
-  try { localStorage.setItem(S.daily ? DAILY_KEY : SAVE_KEY, serialize()); return true; } catch (e) { return false; }
-}
+function save(loud) { return writeSave(loud); }
 function hydrate(d) {
   if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
   const st = newState(d.meta && typeof d.meta === 'object' ? d.meta : null);
@@ -1901,6 +1916,139 @@ function showImport() {
     } }]);
 }
 
+// ---------------------------------------------------------------- release safety: prefs, backups, tabs, crashes, updates
+const GAME_VERSION = '3.1.0';
+const PREFS_KEY = 'holdfast_prefs_v1';
+const BAK_KEY = SAVE_KEY + '_bak';
+const BAD_KEY = SAVE_KEY + '_unreadable';
+const VOLUMES = [1, 0.75, 0.5, 0.25];
+
+// Device settings live apart from the save, so they don't travel with save codes.
+const PREFS = (() => {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch (e) { p = {}; }
+  let sysReduce = false;
+  try { sysReduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
+  return {
+    reduceMotion: typeof p.reduceMotion === 'boolean' ? p.reduceMotion : sysReduce,
+    vol: VOLUMES.includes(p.vol) ? p.vol : 0.75,
+  };
+})();
+function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(PREFS)); } catch (e) { /* storage unavailable */ } }
+function motionK() { return PREFS.reduceMotion ? 0 : 1; }
+
+// Last wall-clock time the game actually simulated. Saves stamp this, not "now",
+// so a save written from a hidden (paused) tab doesn't swallow offline progress.
+let lastLiveAt = Date.now();
+let saveWarnAt = 0, lastBakAt = 0, tabLocked = false, overrunStreak = 0;
+
+function writeSave(loud) {
+  if (tabLocked) return false;
+  const key = S.daily ? DAILY_KEY : SAVE_KEY;
+  try {
+    const data = serialize();
+    localStorage.setItem(key, data);
+    const now = Date.now();
+    if (!S.daily && now - lastBakAt > 60000) { lastBakAt = now; localStorage.setItem(BAK_KEY, data); }
+    return true;
+  } catch (e) {
+    const now = Date.now();
+    if (loud || now - saveWarnAt > 60000) { saveWarnAt = now; toast('Saving failed: browser storage is full or blocked. Export a save code from the Sector tab.', 'warn'); }
+    return false;
+  }
+}
+
+// Load the main save. A save that exists but can't be read is kept aside, never overwritten.
+function loadMainSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return { st: null, note: null }; }
+  if (!raw) return { st: null, note: null };
+  let st = null;
+  try { st = hydrate(JSON.parse(raw)); } catch (e) { st = null; }
+  if (st) return { st, note: null };
+  try { if (!localStorage.getItem(BAD_KEY)) localStorage.setItem(BAD_KEY, raw); } catch (e) { /* storage full */ }
+  const bak = loadSave(BAK_KEY);
+  return { st: bak, note: bak ? 'backup' : 'lost' };
+}
+function showSaveRecovery(note) {
+  const body = note === 'backup'
+    ? '<p>Your save could not be read, so HOLDFAST loaded the automatic backup from up to a minute earlier.</p>'
+    : '<p>Your save could not be read and no backup was found, so a new compound was started.</p>';
+  showModal('Save recovered', body + '<p>The unreadable save was kept in this browser. If you report the problem, use the button below to copy it.</p>',
+    [{ label: 'Copy unreadable save', cls: '', fn: () => { copyText(localStorage.getItem(BAD_KEY) || ''); return false; } }, { label: 'Continue', cls: 'pri' }]);
+}
+function copyText(txt) {
+  const done = ok => toast(ok ? 'Copied' : 'Copy blocked by the browser', ok ? 'good' : 'warn');
+  try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+
+// Save when the page is hidden or closed, so nothing between auto-saves is lost.
+function setupLifecycle() {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else lastT = performance.now(); });
+  window.addEventListener('pagehide', () => save());
+}
+
+// Only one tab may own the save. A newly opened tab takes over; the older one saves and pauses.
+const TAB_ID = Math.random().toString(36).slice(2);
+let tabChan = null;
+function setupTabGuard() {
+  try { tabChan = new BroadcastChannel('holdfast'); } catch (e) { return; }
+  tabChan.onmessage = e => {
+    const m = e.data || {};
+    if (m.from === TAB_ID) return;
+    if (m.t === 'hello' && !tabLocked) {
+      save(); tabLocked = true;
+      tabChan.postMessage({ t: 'yield', from: TAB_ID, to: m.from });
+      showModal('Playing in another tab', '<p>HOLDFAST was opened in another tab or window. This one is paused so the two don\'t overwrite each other\'s progress.</p>',
+        [{ label: 'Play here instead', cls: 'pri', fn: () => { location.reload(); return false; } }]);
+    } else if (m.t === 'yield' && m.to === TAB_ID) {
+      // The other tab just saved newer progress than we loaded: reload once to pick it up.
+      let last = 0;
+      try { last = +sessionStorage.getItem('hf_tab_reload') || 0; sessionStorage.setItem('hf_tab_reload', String(Date.now())); } catch (er) { /* no session storage */ }
+      if (Date.now() - last > 10000) { tabLocked = true; location.reload(); }
+    }
+  };
+  tabChan.postMessage({ t: 'hello', from: TAB_ID });
+}
+
+// If something throws, keep the loop alive and offer the player their save code.
+let crashShown = false;
+function reportCrash(err) {
+  if (crashShown) return;
+  crashShown = true;
+  try { console.error(err); } catch (e) { /* no console */ }
+  let code = '';
+  try { code = encodeSave(); } catch (e) { try { code = 'HF2:' + btoa(localStorage.getItem(SAVE_KEY) || ''); } catch (e2) { code = ''; } }
+  const msg = String((err && (err.message || err.reason)) || err || 'Unknown error').slice(0, 200);
+  try {
+    showModal('Something went wrong', `<p>HOLDFAST hit an unexpected error. Your progress up to the last auto-save is safe. Copy your save code as a backup, then reload.</p>
+      <p class="sub">${esc(msg)} (v${GAME_VERSION})</p><textarea readonly>${esc(code)}</textarea>`,
+      [{ label: 'Copy save code', cls: '', fn: () => { copyText(code); return false; } }, { label: 'Keep playing', cls: '' }, { label: 'Reload', cls: 'pri', fn: () => { location.reload(); return false; } }]);
+  } catch (e) { /* UI itself is broken */ }
+}
+window.addEventListener('error', e => reportCrash(e.error || e.message));
+window.addEventListener('unhandledrejection', e => reportCrash(e.reason));
+
+// A new deploy activated: offer a one-click reload.
+function setupUpdatePrompt() {
+  try {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const b = $('#btnUpdate'); if (!b) return;
+      b.style.display = '';
+      toast('A new version of HOLDFAST is ready. Click Update to reload.', 'good');
+    });
+    $('#btnUpdate').addEventListener('click', () => { save(); location.reload(); });
+  } catch (e) { /* service workers unavailable */ }
+}
+
+// Audio master volume.
+let masterGain = null;
+function audioOut(A) {
+  if (!masterGain || masterGain.context !== A) { masterGain = A.createGain(); masterGain.connect(A.destination); }
+  masterGain.gain.value = PREFS.vol;
+  return masterGain;
+}
 // ---------------------------------------------------------------- audio (synth, muted by default)
 let AC = null, lastSfx = {}, amb = null, nextGroan = 0;
 function audio() {
@@ -1917,7 +2065,7 @@ function sfx(type) {
   try {
     const A = audio(); if (!A) return;
     const t = A.currentTime, o = A.createOscillator(), g = A.createGain();
-    o.connect(g); g.connect(A.destination);
+    o.connect(g); g.connect(audioOut(A));
     const P_ = {
       shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
       thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
@@ -1940,7 +2088,7 @@ function ambience() {
       const g = A.createGain(), f = A.createBiquadFilter(), o1 = A.createOscillator(), o2 = A.createOscillator();
       g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 170;
       o1.type = 'sawtooth'; o1.frequency.value = 55; o2.type = 'sawtooth'; o2.frequency.value = 55.9;
-      o1.connect(f); o2.connect(f); f.connect(g); g.connect(A.destination); o1.start(); o2.start();
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(audioOut(A)); o1.start(); o2.start();
       amb = { g };
     }
     if (amb) amb.g.gain.setTargetAtTime(0.028 * want, A.currentTime, 0.6);
@@ -1955,7 +2103,7 @@ function groan(A) {
   src.buffer = buf; f.type = 'bandpass'; f.Q.value = 6;
   f.frequency.setValueAtTime(rand(380, 520), t); f.frequency.exponentialRampToValueAtTime(rand(180, 260), t + 1);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
-  src.connect(f); f.connect(g); g.connect(A.destination); src.start(t); src.stop(t + 1.1);
+  src.connect(f); f.connect(g); g.connect(audioOut(A)); src.start(t); src.stop(t + 1.1);
 }
 
 // ---------------------------------------------------------------- rendering
@@ -2007,7 +2155,7 @@ function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
-  if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  if (shake > 0 && !PREFS.reduceMotion) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   ctx.drawImage(ground, 0, 0, W, H);
   drawSlots();
   drawDecals();
@@ -2467,7 +2615,7 @@ function drawDrop() {
   if (Math.sin(t * 8) > 0) { ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(x, y - 9 + b, 2, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * Math.sin(t * 4)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.stroke();
 }
-function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${0.35 * flashT})`; ctx.fillRect(0, 0, W, H); } }
+function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${(PREFS.reduceMotion ? 0.06 : 0.35) * flashT})`; ctx.fillRect(0, 0, W, H); } }
 // ---------------------------------------------------------------- UI
 let tab = 'build', lastPanel = '', lastLog = '', tipRes = null, lastHL = null, histT = 0;
 const chipEls = {};
@@ -2794,8 +2942,11 @@ function sectorHTML() {
     <button class="btn sm" data-act="export">Export save</button>
     <button class="btn sm" data-act="import">Import save</button>
     <button class="btn sm" data-act="tutorial">Tutorial hints: ${S.tutorial ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="motion" title="Turns off screen shake and dims lightning and flashes">Reduce motion: ${PREFS.reduceMotion ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="volume" title="Sound effects volume (turn sound on with M or the header button)">Volume: ${Math.round(PREFS.vol * 100)}%</button>
     <button class="btn red sm" data-act="reset">Reset Save</button></div>
-    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div></div>`;
+    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div>
+    <div class="sub" style="margin-top:6px">HOLDFAST v${GAME_VERSION}. Your save stays in this browser: no account, no ads, no tracking.</div></div>`;
   return h;
 }
 function drawHist(c) {
@@ -2839,7 +2990,7 @@ function showModal(title, body, btns) {
   $('#modal').classList.add('on');
   if (lastHL) { lastHL.classList.remove('hl'); lastHL = null; }
 }
-function closeModal() { $('#modal').classList.remove('on'); }
+function closeModal() { if (tabLocked) return; $('#modal').classList.remove('on'); }
 function showKeys() {
   const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
     ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],
@@ -2925,7 +3076,7 @@ function setTab(t) {
 function toggleSound() { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); }
 $('#btnEarly').addEventListener('click', () => { triggerEarly(); uiTick(); });
 $('#btnAuto').addEventListener('click', () => { S.autoHorde = !S.autoHorde; uiTick(); });
-$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable. Use Export in the Sector tab.', ok ? 'good' : 'warn'); });
+$('#btnSave').addEventListener('click', () => { const ok = save(true); if (ok) toast('Game saved', 'good'); });
 $('#btnSound').addEventListener('click', toggleSound);
 $('#btnKeys').addEventListener('click', showKeys);
 $('#btnSpeed').addEventListener('click', () => doAct('speed'));
@@ -2936,6 +3087,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 let lastT = performance.now(), uiAcc = 0;
 function frame(now) {
   let raw = (now - lastT) / 1000; lastT = now;
+  if (tabLocked) { requestAnimationFrame(frame); return; }
+  try { step(raw); } catch (e) { reportCrash(e); }
+  lastLiveAt = Date.now();
+  requestAnimationFrame(frame);
+}
+function step(raw) {
   if (raw > 2) {                       // tab was hidden: catch the economy up, keep waves paused
     const before = S.res.scrap;
     simulateOffline(Math.min(raw, offlineCap()), 1);
@@ -2949,14 +3106,14 @@ function frame(now) {
   render();
   uiAcc += dt;
   if (uiAcc >= 0.2) { uiAcc = 0; uiTick(); }
-  requestAnimationFrame(frame);
 }
 
 // ---------------------------------------------------------------- boot
 function boot() {
   setupCanvas();
   buildResbar();
-  let loaded = loadSave();
+  const main = loadMainSave();
+  let loaded = main.st;
   let offlineReport = null;
   if (loaded && loaded.resumeDaily) {            // were we in a daily run when the page closed?
     const dsave = loadSave(DAILY_KEY);
@@ -3006,9 +3163,13 @@ function boot() {
       <b style="color:var(--text)">By night:</b> the horde attacks a wall side. Scouts tell you which side it's coming from. Turrets, guards and the HQ gun defend it. Every 5th night a Behemoth comes.</p>
       <p>Hover a resource to see where it comes from. Progress saves automatically and continues while you're away. Press <kbd>?</kbd> for shortcuts.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
   }
+  if (main.note) showSaveRecovery(main.note);
   save();
-  setInterval(save, 5000);
+  setInterval(() => { if (!document.hidden) save(); }, 5000);
+  setupLifecycle();
+  setupTabGuard();
   setupPWA();
+  setupUpdatePrompt();
   lastT = performance.now();
   requestAnimationFrame(frame);
 }

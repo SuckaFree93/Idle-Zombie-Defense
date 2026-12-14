@@ -2,7 +2,8 @@
 function boot() {
   setupCanvas();
   buildResbar();
-  let loaded = loadSave();
+  const main = loadMainSave();
+  let loaded = main.st;
   let offlineReport = null;
   if (loaded && loaded.resumeDaily) {            // were we in a daily run when the page closed?
     const dsave = loadSave(DAILY_KEY);
@@ -52,9 +53,13 @@ function boot() {
       <b style="color:var(--text)">By night:</b> the horde attacks a wall side. Scouts tell you which side it's coming from. Turrets, guards and the HQ gun defend it. Every 5th night a Behemoth comes.</p>
       <p>Hover a resource to see where it comes from. Progress saves automatically and continues while you're away. Press <kbd>?</kbd> for shortcuts.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
   }
+  if (main.note) showSaveRecovery(main.note);
   save();
-  setInterval(save, 5000);
+  setInterval(() => { if (!document.hidden) save(); }, 5000);
+  setupLifecycle();
+  setupTabGuard();
   setupPWA();
+  setupUpdatePrompt();
   lastT = performance.now();
   requestAnimationFrame(frame);
 }

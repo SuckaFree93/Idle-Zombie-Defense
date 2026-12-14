@@ -14,7 +14,7 @@ function sfx(type) {
   try {
     const A = audio(); if (!A) return;
     const t = A.currentTime, o = A.createOscillator(), g = A.createGain();
-    o.connect(g); g.connect(A.destination);
+    o.connect(g); g.connect(audioOut(A));
     const P_ = {
       shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
       thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
@@ -37,7 +37,7 @@ function ambience() {
       const g = A.createGain(), f = A.createBiquadFilter(), o1 = A.createOscillator(), o2 = A.createOscillator();
       g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 170;
       o1.type = 'sawtooth'; o1.frequency.value = 55; o2.type = 'sawtooth'; o2.frequency.value = 55.9;
-      o1.connect(f); o2.connect(f); f.connect(g); g.connect(A.destination); o1.start(); o2.start();
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(audioOut(A)); o1.start(); o2.start();
       amb = { g };
     }
     if (amb) amb.g.gain.setTargetAtTime(0.028 * want, A.currentTime, 0.6);
@@ -52,6 +52,6 @@ function groan(A) {
   src.buffer = buf; f.type = 'bandpass'; f.Q.value = 6;
   f.frequency.setValueAtTime(rand(380, 520), t); f.frequency.exponentialRampToValueAtTime(rand(180, 260), t + 1);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
-  src.connect(f); f.connect(g); g.connect(A.destination); src.start(t); src.stop(t + 1.1);
+  src.connect(f); f.connect(g); g.connect(audioOut(A)); src.start(t); src.stop(t + 1.1);
 }
 

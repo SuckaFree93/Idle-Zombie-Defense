@@ -96,10 +96,12 @@ function doAct(act, arg) {
     }
     case 'evac': confirmEvac(); break;
     case 'reset': confirmReset(); break;
-    case 'savenow': toast(save() ? 'Game saved' : 'Save failed: storage unavailable', 'good'); break;
+    case 'savenow': if (save(true)) toast('Game saved', 'good'); break;
     case 'export': showExport(); break;
     case 'import': showImport(); break;
     case 'tutorial': S.tutorial = !S.tutorial; break;
+    case 'motion': PREFS.reduceMotion = !PREFS.reduceMotion; savePrefs(); break;
+    case 'volume': PREFS.vol = VOLUMES[(VOLUMES.indexOf(PREFS.vol) + 1) % VOLUMES.length]; savePrefs(); if (masterGain) masterGain.gain.value = PREFS.vol; if (S.sound) sfx('build'); break;
     case 'deselect': sel = -1; selSurv = -1; break;
     case 'expedition': startExpedition(arg); break;
     case 'ability': useAbility(arg); break;

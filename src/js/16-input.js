@@ -76,7 +76,7 @@ function setTab(t) {
 function toggleSound() { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); }
 $('#btnEarly').addEventListener('click', () => { triggerEarly(); uiTick(); });
 $('#btnAuto').addEventListener('click', () => { S.autoHorde = !S.autoHorde; uiTick(); });
-$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable. Use Export in the Sector tab.', ok ? 'good' : 'warn'); });
+$('#btnSave').addEventListener('click', () => { const ok = save(true); if (ok) toast('Game saved', 'good'); });
 $('#btnSound').addEventListener('click', toggleSound);
 $('#btnKeys').addEventListener('click', showKeys);
 $('#btnSpeed').addEventListener('click', () => doAct('speed'));

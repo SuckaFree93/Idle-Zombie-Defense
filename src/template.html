@@ -7,7 +7,20 @@
 <meta name="theme-color" content="#14171c">
 <meta name="description" content="An idle zombie survival base-builder in your browser. Build, assign survivors, and hold the walls night after night.">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="canonical" href="https://holdfast-zombie-defense.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HOLDFAST">
+<meta property="og:title" content="HOLDFAST: Idle Zombie Defense">
+<meta property="og:description" content="Build a walled compound, put survivors to work, and hold the walls against a bigger horde every night. Free in your browser, keeps going while you're away.">
+<meta property="og:url" content="https://holdfast-zombie-defense.vercel.app/">
+<meta property="og:image" content="https://holdfast-zombie-defense.vercel.app/docs/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A night attack on a walled survivor compound in HOLDFAST">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="HOLDFAST">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="claude:search" content="An idle zombie survival base-builder played on a top-down canvas. Players build structures and four turret types on a walled compound grid, assign survivors with traits and job levels to scavenge, farm, guard or repair, and defend each wall side against directional nightly hordes and boss nights. It has a minimalist dark interface with resource breakdowns, research, offline progress, save codes and a prestige evacuation with a Beacon upgrade tree. Day events, weather, expeditions, hero abilities, achievements and a seeded daily challenge add variety, with 1x/2x/4x speed. Similar to idle tower defense and incremental games.">
 <style>
@@ -20,6 +33,7 @@
     <div class="brand">HOLD<span>FAST</span><small>IDLE ZOMBIE DEFENSE</small></div>
     <div id="resbar"></div>
     <div class="hbtns">
+      <button class="btn pri" id="btnUpdate" style="display:none" title="A new version is ready: save and reload">Update</button>
       <button class="btn pri" id="btnInstall" style="display:none" title="Install HOLDFAST as an app that works offline">Install</button>
       <button class="btn" id="btnKeys" title="Keyboard shortcuts (?)">Keys</button>
       <button class="btn" id="btnSound" title="Synthesized sound effects and night ambience (M)">Sound: Off</button>

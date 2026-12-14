@@ -2,7 +2,7 @@
 
 An idle zombie survival base-builder that runs in your browser. Build a walled compound, put survivors to work, and hold the walls against a bigger horde every night. It keeps working while you're away.
 
-**[Play it here](https://suckafree93.github.io/Idle-Zombie-Defense/)**. It's one HTML file with no dependencies, and you can install it as an app that plays offline.
+**[Play it here](https://holdfast-zombie-defense.vercel.app)**. It's one HTML file with no dependencies, and you can install it as an app that plays offline.
 
 ![A night attack on the compound](docs/night.gif)
 
@@ -28,7 +28,7 @@ An idle zombie survival base-builder that runs in your browser. Build a walled c
 - **Weather:** rain, fog, storms with lightning, and heatwaves, each with a gameplay effect. Lighting shifts smoothly through dawn and dusk.
 - **Expeditions:** send up to 3 idle survivors to the Mall, the Hospital or the Military Depot for loot, with some risk.
 - **Long-term goals:** 18 achievements, each worth +2% production, and a daily challenge with fixed modifiers and a best-wave record for each day.
-- **Quality of life:** 1x/2x/4x speed, save codes, hotkeys, tutorial highlights, a resource history chart, a phone layout, and synthesized sound that's muted by default.
+- **Quality of life:** 1x/2x/4x speed, save codes, automatic backups, a reduce-motion option, volume control, hotkeys, tutorial highlights, a resource history chart, a phone layout, and synthesized sound that's muted by default.
 
 ## Controls
 

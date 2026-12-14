@@ -324,8 +324,11 @@ function sectorHTML() {
     <button class="btn sm" data-act="export">Export save</button>
     <button class="btn sm" data-act="import">Import save</button>
     <button class="btn sm" data-act="tutorial">Tutorial hints: ${S.tutorial ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="motion" title="Turns off screen shake and dims lightning and flashes">Reduce motion: ${PREFS.reduceMotion ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="volume" title="Sound effects volume (turn sound on with M or the header button)">Volume: ${Math.round(PREFS.vol * 100)}%</button>
     <button class="btn red sm" data-act="reset">Reset Save</button></div>
-    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div></div>`;
+    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div>
+    <div class="sub" style="margin-top:6px">HOLDFAST v${GAME_VERSION}. Your save stays in this browser: no account, no ads, no tracking.</div></div>`;
   return h;
 }
 function drawHist(c) {
@@ -369,7 +372,7 @@ function showModal(title, body, btns) {
   $('#modal').classList.add('on');
   if (lastHL) { lastHL.classList.remove('hl'); lastHL = null; }
 }
-function closeModal() { $('#modal').classList.remove('on'); }
+function closeModal() { if (tabLocked) return; $('#modal').classList.remove('on'); }
 function showKeys() {
   const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
     ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],

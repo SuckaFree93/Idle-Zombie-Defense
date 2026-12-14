@@ -47,7 +47,7 @@ function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
-  if (shake > 0) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  if (shake > 0 && !PREFS.reduceMotion) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   ctx.drawImage(ground, 0, 0, W, H);
   drawSlots();
   drawDecals();

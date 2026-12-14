@@ -1,12 +1,10 @@
 // ---------------------------------------------------------------- persistence
 function serialize() {
-  S.savedAt = Date.now();
+  S.savedAt = lastLiveAt;
   const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp, hero: s.hero || null, away: !!s.away })) });
   return JSON.stringify(o);
 }
-function save() {
-  try { localStorage.setItem(S.daily ? DAILY_KEY : SAVE_KEY, serialize()); return true; } catch (e) { return false; }
-}
+function save(loud) { return writeSave(loud); }
 function hydrate(d) {
   if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
   const st = newState(d.meta && typeof d.meta === 'object' ? d.meta : null);
