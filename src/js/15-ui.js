@@ -45,6 +45,8 @@ function renderTip() {
   tip.style.top = (r.bottom + 6) + 'px';
 }
 function uiTick() {
+  coachTick(0.2);
+  const lg = $('#legend'); if (lg && S.wave > 3 && !lg.dataset.auto) { lg.dataset.auto = '1'; lg.classList.add('min'); }
   const c = caps(), dr = displayRates();
   for (const k of RES) {
     const e = chipEls[k], v = S.res[k];
@@ -120,7 +122,7 @@ function uiTick() {
   if (logH !== lastLog) { $('#log').innerHTML = logH; lastLog = logH; }
   $('#btnSound').textContent = 'Sound: ' + (S.sound ? 'On' : 'Off');
   applyHighlight();
-  ambience();
+  ambience(); musicTick();
 }
 function abilityBar() {
   const box = $('#abilities');
@@ -177,7 +179,8 @@ function checkGoals() {
   if (g.done()) {
     gain(g.reward);
     const rw = Object.keys(g.reward).map(k => `+${g.reward[k]} ${RI[k].name}`).join(', ');
-    toast(`Goal complete: ${rw}`, 'good'); log(`Goal complete: ${g.text} (${rw})`, 'good');
+    toast(`Goal complete: ${rw}`, 'good'); log(`Goal complete: ${g.text} (${rw})`, 'good'); sfx('win');
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     S.goal++;
     return checkGoals();
   }
@@ -210,6 +213,8 @@ function buildHTML() {
     if (nxt) {
       h += `<div class="sub" style="margin-top:6px">Next: <span style="color:var(--text)">${nxt}</span></div>`;
       if (b.l >= ml) h += `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(b.l)} to upgrade further.</div>`;
+      const cc = buildCost(b.t, b.l), cp = caps(), over = Object.keys(cc).filter(k => cc[k] > cp[k]);
+      if (over.length) h += `<div class="sub" style="color:var(--danger)">Costs more ${over.map(k => RI[k].name).join(' and ')} than you can store. Build or upgrade Storage Depots.</div>`;
       h += `<div class="row" style="margin-top:6px"><div class="grow costs">${costStr(buildCost(b.t, b.l))}</div>
         <div class="btnrow"><button class="btn pri sm" data-act="upgrade" data-arg="${sel}" title="U">Upgrade to ${roman(b.l + 1)}</button>
         <button class="btn sm" data-act="upgradeN" data-arg="${sel}:5" title="Upgrade up to 5 levels while affordable">x5</button>
@@ -221,13 +226,13 @@ function buildHTML() {
     const sides = SLOT_SIDES[sel].map(k => SIDE_NAME[k]).join(' and ');
     h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">Empty slot selected</div><div class="sub">Pick a structure below to build it here. A Barricade here would protect the ${sides} wall.</div></div><button class="btn sm" data-act="deselect">✕</button></div></div>`;
   } else {
-    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot. Keys 1-9, 0, -, = build.</div>`;
+    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot. Keys 1-9, 0, -, =, T build.</div>`;
   }
   h += `<h3>Structures</h3>`;
   BUILD_ORDER.forEach((t, idx) => {
     const d = BD[t], n = S.slots.filter(b => b && b.t === t).length, locked = hqL() < d.hq;
     h += `<div class="card${locked ? ' locked' : ''}"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
-      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx]}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
+      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx].toUpperCase()}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
       ${locked ? `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(d.hq)}</div>` : `<div class="costs">${costStr(buildCost(t, 0))}</div>`}</div>
       <button class="btn sm" data-act="build" data-arg="${t}">Build</button></div></div>`;
   });
@@ -285,8 +290,17 @@ function researchHTML() {
     }
     h += `</div>`;
   }
+  h += `<div class="tier"><h3>Field Projects <span class="sub">repeatable</span></h3>`;
+  if (!projUnlocked()) h += `<div class="sub">Unlocks after any Tier IV research. Turns spare Intel into permanent bonuses for this sector.</div>`;
+  else for (const p of PROJECTS) {
+    const l = proj(p.id);
+    h += `<div class="card"><div class="rnode"><div class="grow"><div class="nm2">${p.name} <span class="sub">level ${l}</span></div><div class="sub">${l ? p.desc(l) : 'Not started'}<br>Next: <span style="color:var(--text)">${p.desc(l + 1)}</span></div></div>
+      <div style="text-align:right">${costStr({ intel: projectCost(l) })}<br><button class="btn sm" style="margin-top:4px" data-act="project" data-arg="${p.id}">Fund</button></div></div></div>`;
+  }
+  h += `</div>`;
   return h;
 }
+function projUnlocked() { return RS.some(r => r.tier === 4 && has(r.id)); }
 function sectorHTML() {
   const b = beaconsFor(), cleared = S.wave - 1, md = MODS[S.mod];
   let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}${S.hard ? '<span class="badge">HARD</span>' : ''}</div>
@@ -324,8 +338,12 @@ function sectorHTML() {
     <button class="btn sm" data-act="export">Export save</button>
     <button class="btn sm" data-act="import">Import save</button>
     <button class="btn sm" data-act="tutorial">Tutorial hints: ${S.tutorial ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="motion" title="Turns off screen shake and dims lightning and flashes">Reduce motion: ${PREFS.reduceMotion ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="music" title="Procedural background music (plays when sound is on)">Music: ${PREFS.music ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="volume" title="Sound effects volume (turn sound on with M or the header button)">Volume: ${Math.round(PREFS.vol * 100)}%</button>
     <button class="btn red sm" data-act="reset">Reset Save</button></div>
-    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div></div>`;
+    <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div>
+    <div class="sub" style="margin-top:6px">HOLDFAST v${GAME_VERSION}. Your save stays in this browser: no account, no ads, no tracking.</div></div>`;
   return h;
 }
 function drawHist(c) {
@@ -369,9 +387,9 @@ function showModal(title, body, btns) {
   $('#modal').classList.add('on');
   if (lastHL) { lastHL.classList.remove('hl'); lastHL = null; }
 }
-function closeModal() { $('#modal').classList.remove('on'); }
+function closeModal() { if (tabLocked) return; $('#modal').classList.remove('on'); }
 function showKeys() {
-  const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
+  const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =, T', 'Build a structure (into the selected or next free slot)'],
     ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],
     ['Space', 'Trigger the horde early'], ['Z X C', 'Hero abilities (Barrage, Field Surgery, Flashbang)'], ['.', 'Change game speed (1x, 2x, 4x)'], ['Click a survivor', 'Show their details and change their job'], ['A', 'Toggle auto-horde'], ['M', 'Toggle sound'], ['Esc', 'Close a dialog or clear the selection'], ['?', 'Show this list']];
   showModal('Keyboard shortcuts', `<div class="keys">${rows.map(r => `<span><kbd>${r[0]}</kbd></span><span>${r[1]}</span>`).join('')}</div>`, [{ label: 'Close', cls: 'pri' }]);

@@ -359,3 +359,38 @@ Each survivor is an autonomous agent with a **role** (player-assigned job) and a
 - **Tests:** `tests/playtest.mjs` drives the real page in headless Chromium. It checks a 12-minute bot run, events, heroes, expeditions, speed, map selection, save codes, reload persistence, v1/v2 migration, the daily flow, the wave 50 ending, all tabs, the 390 px layout and the console for errors.
 - **PWA:** a web manifest, icons and a service worker (network-first for the page, cache-first for assets) make the game installable and playable offline. The worker only registers on http(s).
 - **Hosting:** a GitHub Actions workflow publishes `main` to GitHub Pages.
+
+## 10. Release Hardening (v3.1)
+
+- **Save safety:** the game saves when the tab is hidden or closed, not only every 5 seconds. A backup copy is written at most once a minute (`holdfast_save_v1_bak`). A save that exists but can't be read is moved to `holdfast_save_v1_unreadable` instead of being overwritten, the backup loads, and the player is told. Saves are stamped with the last time the game actually ran, so a hidden tab no longer eats offline progress.
+- **One tab owns the save:** opening the game in a second tab makes the older tab save and pause, and the new tab reloads once to pick up that save.
+- **Crash screen:** an error no longer stops the game loop. The player sees the error with their save code and can keep playing or reload.
+- **Settings:** Reduce motion (follows the device setting by default; turns off screen shake and dims lightning) and a volume control, stored per device in `holdfast_prefs_v1`.
+- **Updates:** when a new version's service worker takes over, an Update button appears in the header.
+- **Stuck players:** after two overruns in a row, the overrun dialog points to evacuating and shows the Beacons it would earn.
+- **Sharing:** Open Graph and Twitter card tags with a 1200x630 preview image, a 32 px favicon, and a canonical URL on the Vercel site.
+
+## 11. Version 3.2: Feel, Depth, Onboarding, Sound
+
+### 11.1 Look and feel
+- Zombies are drawn as top-down figures with walk cycles: reaching arms, and wall-pounding when attacking. Each type has its own silhouette (bloated Bloaters, armored Brutes and Behemoths, Crawlers dragging themselves, Spitters with a glowing sac, Screamers with an open mouth).
+- Hits flash white, knock the zombie back a few pixels (visual only) and spray blood. Big hits (25+ or armor-piercing) show damage numbers. Dead zombies fall over and leave corpses that fade after about 9 seconds.
+- Survivors are small people with their own hair and skin tone. Guards carry rifles with a muzzle flash, farmers swing a hoe, scavengers wear packs.
+- Turrets recoil and show a muzzle flash with a glow, guns eject casings, explosions and splash shots leave shockwave rings, and wall hits throw debris.
+
+### 11.2 Depth past wave 28
+- **Tesla Coil** (Command Post V, 600 Scrap + 200 Power): chain lightning that jumps through 3 + level/3 zombies, loses 15% per jump, ignores armor, and spends 2 Power per level per shot instead of Ammo. It always leaves a 10% Power reserve for the base.
+- **Field Projects** (unlock after any Tier IV research): repeatable Intel sinks, each level +6%. Weapon Drills (damage), Masonry Crews (wall HP) and Supply Logistics (production). Cost 300 x 1.35^level. They reset on evacuation.
+- **New Beacon perks:** Deep Storage (+25% storage per level, max 4), Veteran Recruits (new survivors start at job level 1 to 3), Forward Base (start at Command Post II or III), and Beacon Amplifier (+10% Beacons per level, max 5).
+- **Curve:** Command Post upgrade cost grows x2.05 per level (was x2.2) and storage grows x1.55 per Command Post level (was x1.4). When an upgrade costs more than your storage can hold, the panel now says so.
+- **Goals 14 to 18:** build a Tesla Coil, fund a Field Project, clear waves 30 and 40.
+
+### 11.3 First minutes
+- A shorter welcome with three cards (Day, Night, Goals).
+- When the current goal is to build something, a ghost of it appears in the slot it will use, with a bouncing arrow. Clicking it builds it.
+- Twelve one-time tips (night, wave cleared, injury, out of Ammo, Power shortage, starving, population cap, breach, boss night, supply drop, storage full, evacuation unlocked) appear at the top of the map when they first matter. They're kept in `meta.tips`, so they don't repeat after evacuating. Turning Tutorial hints off hides them.
+- Goal completion plays a chime and pulses the goal card. The legend collapses after wave 3 and can be clicked to toggle.
+
+### 11.4 Sound
+- Effects are layered from filtered noise and oscillators (gunshots, sniper crack with a tail, squelchy deaths, thuds, explosions with a sub drop, electric zaps, chimes) through a master compressor.
+- Procedural music: by day a slow Am-F-C-G pad with a soft arpeggio; by night a pulsing low ostinato, minor chords and a heartbeat that get louder and brighter as more zombies are on the field. Music has its own on/off toggle in Settings and follows the volume setting.

@@ -2,7 +2,8 @@
 function boot() {
   setupCanvas();
   buildResbar();
-  let loaded = loadSave();
+  const main = loadMainSave();
+  let loaded = main.st;
   let offlineReport = null;
   if (loaded && loaded.resumeDaily) {            // were we in a daily run when the page closed?
     const dsave = loadSave(DAILY_KEY);
@@ -47,20 +48,25 @@ function boot() {
     showModal('Welcome back, Commander', `<p>You were away for <b>${fmtTime(o.away)}</b>${o.away > offlineCap() ? ` (offline gains are capped at ${fmtTime(offlineCap())})` : ''}. Your survivors kept working at ${Math.round(o.eff * 100)}% efficiency.</p>
       ${rows}<p>The horde waited for you. ${o.away > 120 ? 'Walls are repaired and the wounded have recovered.' : 'Walls are holding.'}</p>`, [{ label: 'Collect', cls: 'pri' }]);
   } else if (!loaded) {
-    showModal('HOLDFAST', `<p>The dead walk, but this depot has walls. Keep your survivors fed, armed and busy, and hold out night after night.</p>
-      <p><b style="color:var(--text)">By day:</b> build in the slots around the Command Post and assign survivors to Scavenge, Farm, Guard or Repair.<br>
-      <b style="color:var(--text)">By night:</b> the horde attacks a wall side. Scouts tell you which side it's coming from. Turrets, guards and the HQ gun defend it. Every 5th night a Behemoth comes.</p>
-      <p>Hover a resource to see where it comes from. Progress saves automatically and continues while you're away. Press <kbd>?</kbd> for shortcuts.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
+    showModal('HOLDFAST', `<p>The dead walk, but this depot has walls. Hold out night after night.</p>
+      <div class="intro"><div><b>☀ Day</b><span>Build around the Command Post and give survivors jobs.</span></div>
+      <div><b>☾ Night</b><span>The horde hits your walls. Turrets and Guards fight on their own.</span></div>
+      <div><b>★ Goals</b><span>Follow the yellow goal and the arrow on the map. Tips pop up as you go.</span></div></div>
+      <p class="sub">Progress saves automatically and keeps going while you're away.</p>`, [{ label: 'Hold the line', cls: 'pri' }]);
   }
+  if (main.note) showSaveRecovery(main.note);
   save();
-  setInterval(save, 5000);
+  setInterval(() => { if (!document.hidden) save(); }, 5000);
+  setupLifecycle();
+  setupTabGuard();
   setupPWA();
+  setupUpdatePrompt();
   lastT = performance.now();
   requestAnimationFrame(frame);
 }
 function setupPWA() {
   try {
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname))
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic|itch\.(zone|io)$/.test(location.hostname))
       navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) { /* not available (sandboxed frame or file://) */ }
   let deferred = null;

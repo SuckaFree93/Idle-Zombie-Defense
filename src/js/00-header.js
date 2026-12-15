@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   HOLDFAST: Idle Zombie Defense (v2)
+   HOLDFAST: Idle Zombie Defense (v3.2)
    Architecture:
      STATE      -> S (serializable) + transient arrays (Z, P, FX, TXT, T)
      SIMULATION -> update(dt): econStep, updWave, updSurvivor, updZombie,

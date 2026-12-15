@@ -17,6 +17,8 @@ cv.addEventListener('click', e => {
   for (const s of S.survivors) { if (s.away) continue; const d = Math.hypot(p.x - s.x, p.y - s.y); if (d < bd) { bd = d; best = s; } }
   if (best) { selSurv = best.id; if (tab !== 'surv') setTab('surv'); else { refreshPanel(true); uiTick(); } const sd = $('#survDetail'); if (sd) sd.scrollIntoView({ block: 'nearest' }); return; }
   const i = slotAt(p.x, p.y);
+  const ct = coachTarget();
+  if (ct.ghost && i === ct.idx && canDo('build', ct.ghost)) { sel = i; doAct('build', ct.ghost); return; }
   sel = (i === sel) ? -1 : i;
   if (tab !== 'build') setTab('build');
   refreshPanel(true); uiTick();
@@ -76,10 +78,11 @@ function setTab(t) {
 function toggleSound() { S.sound = !S.sound; if (S.sound) sfx('build'); uiTick(); }
 $('#btnEarly').addEventListener('click', () => { triggerEarly(); uiTick(); });
 $('#btnAuto').addEventListener('click', () => { S.autoHorde = !S.autoHorde; uiTick(); });
-$('#btnSave').addEventListener('click', () => { const ok = save(); toast(ok ? 'Game saved' : 'Save failed: storage unavailable. Use Export in the Sector tab.', ok ? 'good' : 'warn'); });
+$('#btnSave').addEventListener('click', () => { const ok = save(true); if (ok) toast('Game saved', 'good'); });
 $('#btnSound').addEventListener('click', toggleSound);
 $('#btnKeys').addEventListener('click', showKeys);
 $('#btnSpeed').addEventListener('click', () => doAct('speed'));
 window.addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
+$('#legend').addEventListener('click', e => e.currentTarget.classList.toggle('min'));

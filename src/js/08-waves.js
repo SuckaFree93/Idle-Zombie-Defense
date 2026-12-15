@@ -13,6 +13,7 @@ function startNight(bonus) {
   toast(`Night ${S.wave}: ${night.total} zombies${from}${S.wave % 5 === 0 ? '. BOSS NIGHT!' : ''}`, 'warn');
   log(`Wave ${S.wave} begins${from}: ${night.total} undead (${types})${bonus > 1.001 ? `, +${Math.round((bonus - 1) * 100)}% bonus` : ''}`, 'warn');
   sfx('horn');
+  coachTip('night');
 }
 function endNight() {
   const n = S.wave, b = S.earlyBonus;
@@ -20,7 +21,7 @@ function endNight() {
   const rm = (S.hard ? 1.5 : 1) * (S.mod === 'long' ? 1.3 : 1);
   const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult() * rm), intel: Math.round((3 + n) * b * rm * (S.mod === 'iron' ? 1.25 : 1)) };
   gain(rw);
-  S.stats.wavesCleared++;
+  S.stats.wavesCleared++; overrunStreak = 0; coachTip('cleared');
   S.meta.bestWave = Math.max(S.meta.bestWave, n);
   S.wave++;
   S.phase = 'day'; S.dayLen = dayLength(S.wave); S.dayTimer = S.dayLen; S.earlyBonus = 1;
@@ -74,7 +75,7 @@ function overrun() {
   for (let k = 0; k < 4; k++) S.walls[k] = sideMax(k) * 0.5;
   S.hqHp = hqMax() * 0.5;
   S.phase = 'day'; S.dayLen = 30; S.dayTimer = 30; S.earlyBonus = 1;
-  S.stats.overruns++;
+  S.stats.overruns++; overrunStreak++;
   const hurt = [];
   for (const s of S.survivors.slice()) if (Math.random() < 0.35) { const was = S.survivors.length; hurtSurvivor(s, rand(40, 90)); if (S.survivors.length < was) hurt.push(s.name + ' (killed)'); else hurt.push(s.name); }
   for (const s of S.survivors) if (s.st === 'shelter') assign(s);
@@ -86,7 +87,8 @@ function overrun() {
     <div class="gain"><span>Food lost</span><b class="neg">-${fmt(lost.food)}</b></div>
     <div class="gain"><span>Ammo lost</span><b class="neg">-${fmt(lost.ammo)}</b></div>
     ${hurt.length ? `<div class="gain"><span>Casualties</span><b class="neg">${esc(hurt.join(', '))}</b></div>` : ''}
-    <p>Wave ${S.wave} regroups in 30 seconds. Try more turrets, a Barricade on the side they hit, or a Repair crew.</p>`,
+    <p>Wave ${S.wave} regroups in 30 seconds. Try more turrets, a Barricade on the side they hit, or a Repair crew.</p>
+    ${overrunStreak >= 2 && canDo('evac') ? `<p><b style="color:var(--accent)">Stuck?</b> This sector may be at its limit. Evacuating now earns <b style="color:var(--accent)">${beaconsFor()} Beacons</b> for permanent upgrades that make every later sector easier (Sector tab).</p>` : ''}`,
     [{ label: 'Rebuild', cls: 'pri' }]);
   sfx('alarm');
   save();

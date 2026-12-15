@@ -1,12 +1,10 @@
 // ---------------------------------------------------------------- persistence
 function serialize() {
-  S.savedAt = Date.now();
+  S.savedAt = lastLiveAt;
   const o = Object.assign({}, S, { survivors: S.survivors.map(s => ({ id: s.id, name: s.name, role: s.role, energy: s.energy, hp: s.hp, trait: s.trait, xp: s.xp, hero: s.hero || null, away: !!s.away })) });
   return JSON.stringify(o);
 }
-function save() {
-  try { localStorage.setItem(S.daily ? DAILY_KEY : SAVE_KEY, serialize()); return true; } catch (e) { return false; }
-}
+function save(loud) { return writeSave(loud); }
 function hydrate(d) {
   if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v) || !Array.isArray(d.slots) || d.slots.length !== 25) return null;
   const st = newState(d.meta && typeof d.meta === 'object' ? d.meta : null);
@@ -39,11 +37,14 @@ function hydrate(d) {
   st.meta.life = { kills: num(lf.kills, 0), bosses: num(lf.bosses, 0), expeditions: num(lf.expeditions, 0), cleanWave: !!lf.cleanWave };
   const ach = {}; for (const a of ACH) if (st.meta.ach && st.meta.ach[a.id]) ach[a.id] = true;
   st.meta.ach = ach;
+  const tips = {}; for (const k in TIPS) if (st.meta.tips && st.meta.tips[k]) tips[k] = true;
+  st.meta.tips = tips;
   const db = {}; for (const k in (st.meta.dailyBest || {})) if (/^\d{4}-\d\d-\d\d$/.test(k)) db[k] = num(st.meta.dailyBest[k], 0);
   st.meta.dailyBest = db;
   for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));
   for (const k in st.stats) st.stats[k] = num(d.stats && d.stats[k], 0);
   if (d.research && typeof d.research === 'object') for (const r of RS) if (d.research[r.id]) st.research[r.id] = true;
+  if (d.proj && typeof d.proj === 'object') for (const p of PROJECTS) st.proj[p.id] = clamp(num(d.proj[p.id], 0) | 0, 0, 999);
   st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(num(b.l, 1) | 0, 1, b.t === 'hq' ? HQ_MAX : B_MAX) } : null);
   if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
   st.survivors = (Array.isArray(d.survivors) ? d.survivors : []).slice(0, 200).map((s, i) => {

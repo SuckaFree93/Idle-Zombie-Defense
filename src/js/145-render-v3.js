@@ -45,4 +45,4 @@ function drawDrop() {
   if (Math.sin(t * 8) > 0) { ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(x, y - 9 + b, 2, 0, TAU); ctx.fill(); }
   ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * Math.sin(t * 4)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.stroke();
 }
-function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${0.35 * flashT})`; ctx.fillRect(0, 0, W, H); } }
+function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${(PREFS.reduceMotion ? 0.06 : 0.35) * flashT})`; ctx.fillRect(0, 0, W, H); } }
