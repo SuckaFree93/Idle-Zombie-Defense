@@ -20,7 +20,7 @@ An idle zombie survival base-builder that runs in your browser. Build a walled c
 
 ## What's in it
 
-- **Economy:** five resources (Scrap, Food, Ammo, Power, Intel), 12 structure types up to level X, a 4-tier research tree, and offline progress for up to 8+ hours.
+- **Economy:** five resources (Scrap, Food, Ammo, Power, Intel), 13 structure types up to level X (including the late-game Tesla Coil), a 4-tier research tree plus repeatable Field Projects, and offline progress for up to 8+ hours.
 - **Survivors:** traits, per-job levels, energy, injuries and death. Click anyone on the map to see their details and change their job.
 - **Heroes:** Sgt. Reyes (wave 5), Dr. Okafor (wave 10) and Rook (wave 15) join with active abilities: Barrage, Field Surgery and Flashbang.
 - **Zombies:** Shamblers, Runners, Bloaters, Brutes, Behemoth bosses, Crawlers that dodge turret fire, Spitters that hit the wall from range, and Screamers that speed up the zombies around them.
@@ -28,6 +28,8 @@ An idle zombie survival base-builder that runs in your browser. Build a walled c
 - **Weather:** rain, fog, storms with lightning, and heatwaves, each with a gameplay effect. Lighting shifts smoothly through dawn and dusk.
 - **Expeditions:** send up to 3 idle survivors to the Mall, the Hospital or the Military Depot for loot, with some risk.
 - **Long-term goals:** 18 achievements, each worth +2% production, and a daily challenge with fixed modifiers and a best-wave record for each day.
+- **Onboarding:** an arrow on the map shows where each goal's building goes (click it to build), and one-time tips explain night, ammo, power, breaches and more as they come up.
+- **Sound:** layered synthesized effects and procedural music that turns tense at night. Sound is muted until you turn it on.
 - **Quality of life:** 1x/2x/4x speed, save codes, automatic backups, a reduce-motion option, volume control, hotkeys, tutorial highlights, a resource history chart, a phone layout, and synthesized sound that's muted by default.
 
 ## Controls

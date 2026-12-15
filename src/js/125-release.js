@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- release safety: prefs, backups, tabs, crashes, updates
-const GAME_VERSION = '3.1.0';
+const GAME_VERSION = '3.2.0';
 const PREFS_KEY = 'holdfast_prefs_v1';
 const BAK_KEY = SAVE_KEY + '_bak';
 const BAD_KEY = SAVE_KEY + '_unreadable';
@@ -14,6 +14,7 @@ const PREFS = (() => {
   return {
     reduceMotion: typeof p.reduceMotion === 'boolean' ? p.reduceMotion : sysReduce,
     vol: VOLUMES.includes(p.vol) ? p.vol : 0.75,
+    music: typeof p.music === 'boolean' ? p.music : true,
   };
 })();
 function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(PREFS)); } catch (e) { /* storage unavailable */ } }
@@ -127,7 +128,12 @@ function setupUpdatePrompt() {
 // Audio master volume.
 let masterGain = null;
 function audioOut(A) {
-  if (!masterGain || masterGain.context !== A) { masterGain = A.createGain(); masterGain.connect(A.destination); }
+  if (!masterGain || masterGain.context !== A) {
+    masterGain = A.createGain();
+    const comp = A.createDynamicsCompressor();      // glue the layered voices and stop clipping in big fights
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    masterGain.connect(comp); comp.connect(A.destination);
+  }
   masterGain.gain.value = PREFS.vol;
   return masterGain;
 }

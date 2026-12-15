@@ -122,7 +122,7 @@ function uiTick() {
   if (logH !== lastLog) { $('#log').innerHTML = logH; lastLog = logH; }
   $('#btnSound').textContent = 'Sound: ' + (S.sound ? 'On' : 'Off');
   applyHighlight();
-  ambience();
+  ambience(); musicTick();
 }
 function abilityBar() {
   const box = $('#abilities');
@@ -339,6 +339,7 @@ function sectorHTML() {
     <button class="btn sm" data-act="import">Import save</button>
     <button class="btn sm" data-act="tutorial">Tutorial hints: ${S.tutorial ? 'On' : 'Off'}</button>
     <button class="btn sm" data-act="motion" title="Turns off screen shake and dims lightning and flashes">Reduce motion: ${PREFS.reduceMotion ? 'On' : 'Off'}</button>
+    <button class="btn sm" data-act="music" title="Procedural background music (plays when sound is on)">Music: ${PREFS.music ? 'On' : 'Off'}</button>
     <button class="btn sm" data-act="volume" title="Sound effects volume (turn sound on with M or the header button)">Volume: ${Math.round(PREFS.vol * 100)}%</button>
     <button class="btn red sm" data-act="reset">Reset Save</button></div>
     <div class="sub" style="margin-top:6px">The game auto-saves every 5 seconds in this browser. Use Export to keep a save code you can load anywhere. Offline progress runs for up to ${8 + 2 * perk('watch')} hours at ${Math.round(offlineEff() * 100)}% efficiency, and waves pause while you're away.</div>

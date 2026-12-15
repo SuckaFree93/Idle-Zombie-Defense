@@ -1,6 +1,6 @@
 // HOLDFAST service worker: cache the game shell so it plays offline.
 // Bump VERSION whenever index.html changes so players get the update.
-const VERSION = 'holdfast-v3.1.0';
+const VERSION = 'holdfast-v3.2.0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

@@ -87,7 +87,7 @@ try {
   check('hero ability buttons shown', (await pg.$$('#abilities .abil')).length === 3);
 
   // ---- clicking a survivor on the map opens their detail card
-  const pos = await pg.evaluate(() => { const s = S.survivors.find(q => !q.away && q.x > 0); const r = cv.getBoundingClientRect(); return { x: r.left + s.x * r.width / W, y: r.top + s.y * r.height / H, id: s.id }; });
+  const pos = await pg.evaluate(() => { S.tutorial = false; if (coachOn) hideTip(); const s = S.survivors.find(q => !q.away && q.x > 0); const r = cv.getBoundingClientRect(); return { x: r.left + s.x * r.width / W, y: r.top + s.y * r.height / H, id: s.id }; });
   await pg.keyboard.press('q'); await pg.mouse.click(pos.x, pos.y); await pg.waitForTimeout(300);
   check('map click selects a survivor', await pg.evaluate(() => tab === 'surv' && selSurv >= 0 && !!$('#survDetail .nm2')));
 
@@ -150,6 +150,24 @@ try {
     return { shown, again };
   });
   check('coach tips show once', coach.shown && !coach.again, JSON.stringify(coach));
+
+  // ---- every sound effect and both music modes render audio
+  const snd = await pg.evaluate(async () => {
+    const was = S.sound; S.sound = true; const bad = [];
+    for (const k of Object.keys(SFX)) {
+      AC = new OfflineAudioContext(1, 22050, 22050); masterGain = null; lastSfx = {}; sfx(k);
+      const d = (await AC.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v));
+      if (!(pk > 0.005 && pk < 1)) bad.push(k + ':' + pk.toFixed(3));
+    }
+    for (const ph of ['day', 'night']) {
+      AC = new OfflineAudioContext(1, 22050, 22050); masterGain = null; musicGain = null; musMode = ''; const p0 = S.phase; S.phase = ph; musicTick(); S.phase = p0;
+      const d = (await AC.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v));
+      if (!(pk > 0.005)) bad.push('music_' + ph);
+    }
+    AC = null; masterGain = null; musicGain = null; S.sound = was;
+    return bad;
+  });
+  check('sound effects and music render', snd.length === 0, snd.join(', '));
 
   // ---- late game: Tesla Coil, field projects, new Beacon perks
   const late = await pg.evaluate(() => {

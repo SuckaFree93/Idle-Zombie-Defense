@@ -107,6 +107,7 @@ function doAct(act, arg) {
     case 'export': showExport(); break;
     case 'import': showImport(); break;
     case 'tutorial': S.tutorial = !S.tutorial; break;
+    case 'music': PREFS.music = !PREFS.music; savePrefs(); break;
     case 'motion': PREFS.reduceMotion = !PREFS.reduceMotion; savePrefs(); break;
     case 'volume': PREFS.vol = VOLUMES[(VOLUMES.indexOf(PREFS.vol) + 1) % VOLUMES.length]; savePrefs(); if (masterGain) masterGain.gain.value = PREFS.vol; if (S.sound) sfx('build'); break;
     case 'deselect': sel = -1; selSurv = -1; break;
