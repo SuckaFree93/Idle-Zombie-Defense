@@ -8,7 +8,7 @@ function audio() {
 function sfx(type) {
   if (!S || !S.sound) return;
   const now = performance.now();
-  const gap = { shot: 70, shot2: 90, die: 60, thud: 120, flame: 200, snipe: 150 }[type] || 0;
+  const gap = { shot: 70, shot2: 90, die: 60, thud: 120, flame: 200, snipe: 150, zap: 120 }[type] || 0;
   if (lastSfx[type] && now - lastSfx[type] < gap) return;
   lastSfx[type] = now;
   try {
@@ -19,7 +19,7 @@ function sfx(type) {
       shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
       thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
       win: ['triangle', 520, 1040, 0.35, 0.08], horn: ['sawtooth', 110, 90, 1.0, 0.07], alarm: ['square', 660, 330, 0.5, 0.06],
-      snipe: ['square', 1500, 120, 0.18, 0.05], flame: ['sawtooth', 160, 90, 0.2, 0.025],
+      snipe: ['square', 1500, 120, 0.18, 0.05], zap: ['sawtooth', 2400, 300, 0.16, 0.04], flame: ['sawtooth', 160, 90, 0.2, 0.025],
     }[type];
     if (!P_) return;
     o.type = P_[0]; o.frequency.setValueAtTime(P_[1], t); o.frequency.exponentialRampToValueAtTime(P_[2], t + P_[3]);

@@ -42,6 +42,7 @@ function hydrate(d) {
   for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));
   for (const k in st.stats) st.stats[k] = num(d.stats && d.stats[k], 0);
   if (d.research && typeof d.research === 'object') for (const r of RS) if (d.research[r.id]) st.research[r.id] = true;
+  if (d.proj && typeof d.proj === 'object') for (const p of PROJECTS) st.proj[p.id] = clamp(num(d.proj[p.id], 0) | 0, 0, 999);
   st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(num(b.l, 1) | 0, 1, b.t === 'hq' ? HQ_MAX : B_MAX) } : null);
   if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
   st.survivors = (Array.isArray(d.survivors) ? d.survivors : []).slice(0, 200).map((s, i) => {

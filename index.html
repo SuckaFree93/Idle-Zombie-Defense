@@ -321,6 +321,7 @@ const TURRET = {
   shotgun: { dmg: 4,  g: 1.45, rng: 115, rg: 8,  cd: 1.2, ammo: 1, pellets: 5 },
   sniper:  { dmg: 40, g: 1.5,  rng: 300, rg: 20, cd: 2.5, ammo: 1, pierce: true },
   flame:   { dmg: 14, g: 1.45, rng: 92,  rg: 6,  cd: 0,   ammo: 0.4, flame: true },
+  tesla:   { dmg: 60, g: 1.45, rng: 150, rg: 8,  cd: 1.5, ammo: 0, power: 2, tesla: true },
 };
 const BD = {
   scav:    { name: 'Scavenger Post',  cost: { scrap: 30 }, col: '#e08a3c', pw: 0,   abbr: 'SC', hq: 1,
@@ -347,9 +348,11 @@ const BD = {
              info: l => `${f1(towerDmg('sniper', l))} armor-piercing dmg, range ${Math.round(towerRange('sniper', l))}, targets the toughest` },
   flame:   { name: 'Flame Turret',    cost: { scrap: 110, power: 20 }, col: '#ff5a3c', pw: 0.5, abbr: 'FT', hq: 3,
              info: l => `${f1(towerDmg('flame', l))} dmg/s to everything in a cone, range ${Math.round(towerRange('flame', l))}` },
+  tesla:   { name: 'Tesla Coil',      cost: { scrap: 600, power: 200 }, col: '#9ef0ff', pw: 1.2, abbr: 'TC', hq: 5,
+             info: l => `Lightning arcs through ${teslaChain(l)} zombies for ${f1(towerDmg('tesla', l))} dmg, ignores armor, ${TURRET.tesla.power * l} Power/shot, no Ammo` },
 };
-const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store', 'shotgun', 'sniper', 'flame'];
-const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store', 'shotgun', 'sniper', 'flame', 'tesla'];
+const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 't'];
 
 const ZT = {
   shambler: { name: 'Shambler', hp: 20,  spd: 23, dps: 4,  r: 7,   col: '#7fae4e', drop: 1 },
@@ -391,7 +394,18 @@ const PERKS = [
   { id: 'caravan', name: 'Survivor Caravan', max: 3,  cost: l => 3 * (l + 1), desc: l => `Start each sector with +${l} survivor${l === 1 ? '' : 's'}` },
   { id: 'watch',   name: 'Long Watch',       max: 4,  cost: l => 2 + l, desc: l => `Offline cap +${2 * l}h, offline efficiency +${5 * l}%` },
   { id: 'notes',   name: 'Field Notes',      max: 1,  cost: () => 8,    desc: () => 'Start each sector with all Tier I research done' },
+  { id: 'store',   name: 'Deep Storage',     max: 4,  cost: l => 2 + l, desc: l => `+${25 * l}% storage for all resources` },
+  { id: 'vets',    name: 'Veteran Recruits', max: 3,  cost: l => 3 + 2 * l, desc: l => `New survivors start at job level ${l} in every job` },
+  { id: 'hqstart', name: 'Forward Base',     max: 2,  cost: l => 6 + 4 * l, desc: l => `Start each sector with the Command Post at level ${roman(l + 1)}` },
+  { id: 'amp',     name: 'Beacon Amplifier', max: 5,  cost: l => 3 + l, desc: l => `+${10 * l}% Beacons from evacuating` },
 ];
+// Repeatable late-game Intel projects (unlock after any Tier IV research; reset on evacuation)
+const PROJECTS = [
+  { id: 'drills',  name: 'Weapon Drills',   desc: l => `+${6 * l}% all damage` },
+  { id: 'masonry', name: 'Masonry Crews',   desc: l => `+${6 * l}% wall HP` },
+  { id: 'logist',  name: 'Supply Logistics', desc: l => `+${6 * l}% all production` },
+];
+function projectCost(l) { return Math.ceil(300 * Math.pow(1.35, l)); }
 const PERKMAP = Object.fromEntries(PERKS.map(p => [p.id, p]));
 
 const MODS = {
@@ -432,6 +446,11 @@ const GOALS = [
   { text: 'Survive the boss night on wave 5', done: () => S.wave >= 6, reward: { intel: 30 }, hl: () => null },
   { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 }, hl: () => null },
   { text: 'Clear wave 25', done: () => S.wave >= 26, reward: { scrap: 500, intel: 60 }, hl: () => null },
+  { text: 'Build a Tesla Coil (needs Command Post V)', done: () => lv('tesla') > 0, reward: { power: 300, intel: 100 }, hl: () => buildHL('tesla') },
+  { text: 'Fund a Field Project in the Research tab', done: () => projTotal() > 0, reward: { intel: 150 },
+    hl: () => tab !== 'research' ? tabSel('research') : '[data-act="project"]:not(:disabled)' },
+  { text: 'Clear wave 30', done: () => S.wave >= 31, reward: { scrap: 2000, intel: 200 }, hl: () => null },
+  { text: 'Clear wave 40', done: () => S.wave >= 41, reward: { scrap: 6000, intel: 500 }, hl: () => null },
   { text: 'Clear wave 50 to secure the sector', done: () => S.wave >= 51, reward: { intel: 200 }, hl: () => null },
 ];
 
@@ -552,7 +571,7 @@ function newState(meta) {
     v: 3,
     res: { scrap: 80, food: 40, ammo: 60, power: 20, intel: 0 },
     slots: Array(25).fill(null),
-    survivors: [], nextSid: 1, research: {},
+    survivors: [], nextSid: 1, research: {}, proj: {},
     wave: 1, phase: 'day', dayTimer: 40, dayLen: 40, earlyBonus: 1,
     walls: [0, 0, 0, 0], hqHp: 300,
     goal: 0, hordeDir: -1, mod: 'none', hard: false, autoHorde: false, tutorial: true,
@@ -570,7 +589,7 @@ function makeSurvivor(role, name, trait) {
   const pool = NAMES.filter(n => !used.has(n));
   const s = {
     id: S.nextSid++, name: name || (pool.length ? pick(pool) : 'Survivor ' + S.nextSid), role: role || 'idle',
-    energy: rand(0.75, 1), hp: 100, xp: {},
+    energy: rand(0.75, 1), hp: 100, xp: perk('vets') ? Object.fromEntries(ROLE_ORDER.map(r => [r, 30 * perk('vets') * perk('vets')])) : {},
     trait: trait !== undefined ? trait : (Math.random() < 0.7 ? pick(TRAIT_IDS) : null),
   };
   initSurvivor(s);
@@ -590,10 +609,13 @@ function hqL() { return S.slots[HQ_SLOT].l; }
 function has(r) { return !!S.research[r]; }
 function perk(id) { return (S.meta.perks && S.meta.perks[id]) || 0; }
 function roleCount(r) { return S.survivors.filter(s => s.role === r).length; }
-function prodMult() { return (1 + 0.1 * perk('prod')) * (S.mod === 'calm' ? 0.9 : 1) * (1 + 0.02 * achCount()); }
-function dmgMult() { return (1 + 0.08 * perk('dmg')) * (has('ballistics') ? 1.3 : 1); }
+function proj(id) { return (S.proj && S.proj[id]) || 0; }
+function projTotal() { return PROJECTS.reduce((a, p) => a + proj(p.id), 0); }
+function teslaChain(l) { return 3 + Math.floor(l / 3); }
+function prodMult() { return (1 + 0.1 * perk('prod')) * (1 + 0.06 * proj('logist')) * (S.mod === 'calm' ? 0.9 : 1) * (1 + 0.02 * achCount()); }
+function dmgMult() { return (1 + 0.08 * perk('dmg')) * (1 + 0.06 * proj('drills')) * (has('ballistics') ? 1.3 : 1); }
 function caps() {
-  const m = (1 + 0.6 * lv('store')) * Math.pow(1.4, hqL() - 1);
+  const m = (1 + 0.6 * lv('store')) * Math.pow(1.55, hqL() - 1) * (1 + 0.25 * perk('store'));
   return { scrap: 300 * m, food: 200 * m, ammo: 150 * m, power: 100 * m, intel: 200 * m };
 }
 // wall: four independent sides (0 N, 1 E, 2 S, 3 W)
@@ -609,7 +631,7 @@ function barrSide(k) {
   S.slots.forEach((b, i) => { if (b && b.t === 'barr' && SLOT_SIDES[i].includes(k)) n += b.l * (SLOT_SIDES[i].length === 1 ? 1 : 0.75); });
   return n;
 }
-function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')); }
+function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')) * (1 + 0.06 * proj('masonry')); }
 function sideMax(k) { return (120 + 60 * (hqL() - 1) + 150 * barrSide(k)) * wallMult() * (dmod('glass') ? 0.5 : 1); }
 function sideArmor(k) { return barrSide(k) + (has('fortress') ? 3 : 0); }
 function wallRatio(k) { return clamp(S.walls[k] / sideMax(k), 0, 1); }
@@ -635,7 +657,7 @@ function offlineCap() { return (8 + 2 * perk('watch')) * 3600; }
 function offlineEff() { return (has('offline') ? 0.8 : 0.5) + 0.05 * perk('watch'); }
 function buildCost(t, l) {
   if (t === 'hq') {
-    const c = { scrap: Math.ceil(150 * Math.pow(2.2, l - 1)) };
+    const c = { scrap: Math.ceil(150 * Math.pow(2.05, l - 1)) };
     if (l >= 2) { c.food = Math.ceil(50 * Math.pow(2, l - 2)); c.power = Math.ceil(30 * Math.pow(1.9, l - 2)); }
     return c;
   }
@@ -654,7 +676,7 @@ function gain(c) { const cp = caps(); for (const k in c) S.res[k] = clamp(S.res[
 function costStr(c) { return Object.keys(c).map(k => `<span class="cost" data-r="${k}" data-a="${c[k]}" style="color:${RI[k].c}">${RI[k].ico} ${fmt(c[k])}</span>`).join(''); }
 function slotC(i) { const r = Math.floor(i / GRID), c = i % GRID; return { x: GX + c * CELL + CELL / 2, y: GY + r * CELL + CELL / 2 }; }
 function isInside(x, y) { return x > WALL.x0 && x < WALL.x1 && y > WALL.y0 && y < WALL.y1; }
-function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10 * (S.hard ? 1.75 : 1)) : 0; }
+function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10 * (S.hard ? 1.75 : 1) * (1 + 0.1 * perk('amp'))) : 0; }
 function jobLv(s, r) { return Math.min(10, Math.floor(Math.sqrt((s.xp[r] || 0) / 30))); }
 function traitMult(s, r) {
   const t = s.trait;
@@ -1132,6 +1154,15 @@ function updDefense(dt) {
     const ta = Math.atan2(t.y - c.y, t.x - c.x);
     st.ang = lerpAng(st.ang, ta, Math.min(1, dt * (tt.pierce ? 6 : 12)));
     const mx = c.x + Math.cos(st.ang) * 14, my = c.y - 6 + Math.sin(st.ang) * 14;
+    if (tt.tesla) {
+      const pc = tt.power * b.l;
+      if (st.cool <= 0 && S.res.power >= pc + caps().power * 0.1) {   // keeps a 10% reserve for the base
+        S.res.power -= pc;
+        teslaStrike(c.x, c.y - 8, t, towerDmg(b.t, b.l), teslaChain(b.l));
+        st.cool = tt.cd / rate; st.flash = 0.12; sfx('zap');
+      }
+      continue;
+    }
     if (tt.flame) {
       if (S.res.ammo <= 0) continue;
       const use = Math.min(S.res.ammo, tt.ammo * dt * b.l);
@@ -1163,13 +1194,27 @@ function updDefense(dt) {
     }
   }
 }
+// chain lightning: jumps to the nearest unhit zombie, losing 15% per jump, ignores armor
+function teslaStrike(x, y, first, dmg, n) {
+  const hit = new Set(); let cur = first, px = x, py = y, d = dmg;
+  for (let k = 0; k < n && cur; k++) {
+    ARCS.push({ x0: px, y0: py, x1: cur.x, y1: cur.y, life: 0.18, max: 0.18, seed: Math.random() * 99 });
+    hit.add(cur); px = cur.x; py = cur.y;
+    hitZ(cur, d, { pierce: true });
+    d *= 0.85;
+    let best = null, bd = 95;
+    for (const z of Z) if (!z.dead && !hit.has(z)) { const dd = dist(z.x, z.y, px, py); if (dd < bd) { bd = dd; best = z; } }
+    cur = best;
+  }
+  if (ARCS.length > 40) ARCS.splice(0, ARCS.length - 40);
+}
 // rough defense estimate used by the auto-trigger
 function defenseDPS() {
   let d = hqDmg() / 0.8;
   S.slots.forEach(b => {
     if (!b || !isTurret(b.t)) return;
     const tt = TURRET[b.t], dm = towerDmg(b.t, b.l);
-    d += tt.flame ? dm * 1.5 : dm * (tt.pellets ? tt.pellets * 0.6 : 1) / tt.cd;
+    d += tt.flame ? dm * 1.5 : tt.tesla ? dm * teslaChain(b.l) * 0.7 / tt.cd : dm * (tt.pellets ? tt.pellets * 0.6 : 1) / tt.cd;
   });
   for (const s of S.survivors) if (s.role === 'guard') d += 5 * dmgMult() * workMult(s, 'guard') * 0.7;
   return d;
@@ -1653,6 +1698,7 @@ function canDo(act, arg) {
     case 'roleAdd': return freeIdle().length > 0;
     case 'roleSub': return roleCount(arg) > 0;
     case 'research': { const r = RSMAP[arg]; return !has(arg) && r.req.every(has) && S.res.intel >= r.cost; }
+    case 'project': return projUnlocked() && S.res.intel >= projectCost(proj(arg));
     case 'perk': { const p = PERKMAP[arg], l = perk(arg); return !S.daily && l < p.max && S.meta.beacons >= p.cost(l); }
     case 'evac': return !S.daily && beaconsFor() > 0;
     case 'expedition': return canExpedition();
@@ -1725,6 +1771,12 @@ function doAct(act, arg) {
       log(`Research complete: ${r.name}.`, 'good'); sfx('win');
       break;
     }
+    case 'project': {
+      const l = proj(arg); S.res.intel -= projectCost(l);
+      withMaxDelta(() => { S.proj[arg] = l + 1; });
+      log(`Field project: ${PROJECTS.find(p => p.id === arg).name} level ${l + 1}.`, 'good'); sfx('win');
+      break;
+    }
     case 'perk': {
       const p = PERKMAP[arg], l = perk(arg);
       S.meta.beacons -= p.cost(l);
@@ -1770,6 +1822,7 @@ function confirmEvac() {
 function startSector(meta, hard) {
   S = newState(meta);
   S.hard = !!hard;
+  if (perk('hqstart')) S.slots[HQ_SLOT].l = 1 + perk('hqstart');
   if (S.meta.sector > 1) S.mod = pick(Object.keys(MODS).filter(k => k !== 'none'));
   const st = perk('start');
   if (st) gain({ scrap: 100 * st, food: 50 * st, ammo: 50 * st });
@@ -1804,7 +1857,7 @@ function hardReset() {
 function resetTransient() {
   Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
   ammoUsed = 0; ammoUseEMA = 0; histAcc = 0;
-  EP = []; CORPSES = []; RINGS = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
+  EP = []; CORPSES = []; RINGS = []; ARCS = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
   night = { queue: [], timer: 0, interval: 1, total: 0 };
   hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
   econ = computeRates({ scav: 0, farm: 0, nScav: 0, nFarm: 0 });
@@ -1859,6 +1912,7 @@ function hydrate(d) {
   for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));
   for (const k in st.stats) st.stats[k] = num(d.stats && d.stats[k], 0);
   if (d.research && typeof d.research === 'object') for (const r of RS) if (d.research[r.id]) st.research[r.id] = true;
+  if (d.proj && typeof d.proj === 'object') for (const p of PROJECTS) st.proj[p.id] = clamp(num(d.proj[p.id], 0) | 0, 0, 999);
   st.slots = d.slots.map(b => (b && (BD[b.t] || b.t === 'hq')) ? { t: b.t, l: clamp(num(b.l, 1) | 0, 1, b.t === 'hq' ? HQ_MAX : B_MAX) } : null);
   if (!st.slots[HQ_SLOT] || st.slots[HQ_SLOT].t !== 'hq') st.slots[HQ_SLOT] = { t: 'hq', l: 1 };
   st.survivors = (Array.isArray(d.survivors) ? d.survivors : []).slice(0, 200).map((s, i) => {
@@ -2063,7 +2117,7 @@ function audio() {
 function sfx(type) {
   if (!S || !S.sound) return;
   const now = performance.now();
-  const gap = { shot: 70, shot2: 90, die: 60, thud: 120, flame: 200, snipe: 150 }[type] || 0;
+  const gap = { shot: 70, shot2: 90, die: 60, thud: 120, flame: 200, snipe: 150, zap: 120 }[type] || 0;
   if (lastSfx[type] && now - lastSfx[type] < gap) return;
   lastSfx[type] = now;
   try {
@@ -2074,7 +2128,7 @@ function sfx(type) {
       shot: ['square', 900, 200, 0.05, 0.035], shot2: ['square', 700, 250, 0.05, 0.03], die: ['sawtooth', 180, 60, 0.12, 0.04],
       thud: ['sine', 90, 40, 0.12, 0.08], boom: ['sawtooth', 120, 30, 0.45, 0.12], build: ['triangle', 440, 880, 0.12, 0.07],
       win: ['triangle', 520, 1040, 0.35, 0.08], horn: ['sawtooth', 110, 90, 1.0, 0.07], alarm: ['square', 660, 330, 0.5, 0.06],
-      snipe: ['square', 1500, 120, 0.18, 0.05], flame: ['sawtooth', 160, 90, 0.2, 0.025],
+      snipe: ['square', 1500, 120, 0.18, 0.05], zap: ['sawtooth', 2400, 300, 0.16, 0.04], flame: ['sawtooth', 160, 90, 0.2, 0.025],
     }[type];
     if (!P_) return;
     o.type = P_[0]; o.frequency.setValueAtTime(P_[1], t); o.frequency.exponentialRampToValueAtTime(P_[2], t + P_[3]);
@@ -2375,6 +2429,16 @@ function drawIcon(type, col, t, i, unpowered) {
       if (st && st.firing) { ctx.fillStyle = 'rgba(255,140,60,0.5)'; ctx.beginPath(); ctx.arc(0, -6, 11 + Math.random() * 3, 0, TAU); ctx.fill(); }
       break;
     }
+    case 'tesla': {
+      const st = T[i], on = !unpowered && st && st.flash > 0;
+      ctx.fillStyle = '#26323c'; ctx.beginPath(); ctx.arc(0, 4, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#b87333'; ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 6 - k * 4.5, 7 - k, 2.4, 0, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = on ? '#ffffff' : '#9ef0ff'; ctx.globalAlpha = on ? 1 : 0.6 + 0.3 * Math.sin(t * 7 + i);
+      ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      if (!unpowered && Math.sin(t * 13 + i * 3) > 0.7) { ctx.strokeStyle = 'rgba(200,245,255,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(rand(-9, 9), rand(-16, -4)); ctx.stroke(); }
+      break;
+    }
     case 'barr':
       ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(14, 12); ctx.moveTo(14, -12); ctx.lineTo(-14, 12); ctx.stroke();
       ctx.strokeStyle = '#b8c0c8'; ctx.lineWidth = 1.5;
@@ -2535,7 +2599,7 @@ function drawFlash() { if (flashT > 0.01) { ctx.fillStyle = `rgba(230,240,255,${
 // ---------------------------------------------------------------- characters and combat juice
 // Top-down characters drawn facing +x, then rotated. Everything here is visual only:
 // knockback, corpses and rings never change the simulation.
-let CORPSES = [], RINGS = [];
+let CORPSES = [], RINGS = [], ARCS = [];
 const SHIRTS = ['#6a7052', '#7a5246', '#536a80', '#7a7468', '#5c5470', '#8a7650', '#46685a', '#7e5656'];
 const HAIR = ['#2a1c12', '#4a2f1a', '#7a5a32', '#c9a45c', '#1a1a1a', '#8a3a22', '#6b6b6b', '#d8d0c0'];
 const SKIN = ['#f1d3b3', '#d9a67a', '#b07a4f', '#7a5136', '#e8c09a'];
@@ -2591,6 +2655,8 @@ function updJuice(dt) {
   for (const c of CORPSES) c.t += dt;
   CORPSES = CORPSES.filter(c => c.t < 9);
   for (const r of RINGS) r.life -= dt;
+  for (const a of ARCS) a.life -= dt;
+  ARCS = ARCS.filter(a => a.life > 0);
   RINGS = RINGS.filter(r => r.life > 0);
 }
 
@@ -2691,6 +2757,18 @@ function drawZombies() {
       const w = z.r * 2 + 6, r = clamp(z.hp / z.max, 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - w / 2, y - z.r - 8, w, 3);
       ctx.fillStyle = r > 0.5 ? '#9be36b' : r > 0.25 ? '#f2c14e' : '#ff5d5d'; ctx.fillRect(x - w / 2, y - z.r - 8, w * r, 3);
+    }
+  }
+  for (const a of ARCS) {
+    const al = a.life / a.max, segs = Math.max(3, Math.round(dist(a.x0, a.y0, a.x1, a.y1) / 12));
+    const nx = -(a.y1 - a.y0), ny = a.x1 - a.x0, nl = Math.hypot(nx, ny) || 1;
+    for (const [w, col] of [[5, `rgba(120,220,255,${0.35 * al})`], [1.8, `rgba(235,252,255,${al})`]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x0, a.y0);
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs, j = Math.sin(a.seed + i * 12.9 + performance.now() / 40) * 7;
+        ctx.lineTo(a.x0 + (a.x1 - a.x0) * t + nx / nl * j, a.y0 + (a.y1 - a.y0) * t + ny / nl * j);
+      }
+      ctx.lineTo(a.x1, a.y1); ctx.stroke();
     }
   }
   for (const r of RINGS) {
@@ -2967,6 +3045,8 @@ function buildHTML() {
     if (nxt) {
       h += `<div class="sub" style="margin-top:6px">Next: <span style="color:var(--text)">${nxt}</span></div>`;
       if (b.l >= ml) h += `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(b.l)} to upgrade further.</div>`;
+      const cc = buildCost(b.t, b.l), cp = caps(), over = Object.keys(cc).filter(k => cc[k] > cp[k]);
+      if (over.length) h += `<div class="sub" style="color:var(--danger)">Costs more ${over.map(k => RI[k].name).join(' and ')} than you can store. Build or upgrade Storage Depots.</div>`;
       h += `<div class="row" style="margin-top:6px"><div class="grow costs">${costStr(buildCost(b.t, b.l))}</div>
         <div class="btnrow"><button class="btn pri sm" data-act="upgrade" data-arg="${sel}" title="U">Upgrade to ${roman(b.l + 1)}</button>
         <button class="btn sm" data-act="upgradeN" data-arg="${sel}:5" title="Upgrade up to 5 levels while affordable">x5</button>
@@ -2984,7 +3064,7 @@ function buildHTML() {
   BUILD_ORDER.forEach((t, idx) => {
     const d = BD[t], n = S.slots.filter(b => b && b.t === t).length, locked = hqL() < d.hq;
     h += `<div class="card${locked ? ' locked' : ''}"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
-      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx]}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
+      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx].toUpperCase()}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
       ${locked ? `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(d.hq)}</div>` : `<div class="costs">${costStr(buildCost(t, 0))}</div>`}</div>
       <button class="btn sm" data-act="build" data-arg="${t}">Build</button></div></div>`;
   });
@@ -3042,8 +3122,17 @@ function researchHTML() {
     }
     h += `</div>`;
   }
+  h += `<div class="tier"><h3>Field Projects <span class="sub">repeatable</span></h3>`;
+  if (!projUnlocked()) h += `<div class="sub">Unlocks after any Tier IV research. Turns spare Intel into permanent bonuses for this sector.</div>`;
+  else for (const p of PROJECTS) {
+    const l = proj(p.id);
+    h += `<div class="card"><div class="rnode"><div class="grow"><div class="nm2">${p.name} <span class="sub">level ${l}</span></div><div class="sub">${l ? p.desc(l) : 'Not started'}<br>Next: <span style="color:var(--text)">${p.desc(l + 1)}</span></div></div>
+      <div style="text-align:right">${costStr({ intel: projectCost(l) })}<br><button class="btn sm" style="margin-top:4px" data-act="project" data-arg="${p.id}">Fund</button></div></div></div>`;
+  }
+  h += `</div>`;
   return h;
 }
+function projUnlocked() { return RS.some(r => r.tier === 4 && has(r.id)); }
 function sectorHTML() {
   const b = beaconsFor(), cleared = S.wave - 1, md = MODS[S.mod];
   let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}${S.hard ? '<span class="badge">HARD</span>' : ''}</div>

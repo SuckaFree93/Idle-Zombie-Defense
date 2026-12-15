@@ -20,7 +20,7 @@ function newState(meta) {
     v: 3,
     res: { scrap: 80, food: 40, ammo: 60, power: 20, intel: 0 },
     slots: Array(25).fill(null),
-    survivors: [], nextSid: 1, research: {},
+    survivors: [], nextSid: 1, research: {}, proj: {},
     wave: 1, phase: 'day', dayTimer: 40, dayLen: 40, earlyBonus: 1,
     walls: [0, 0, 0, 0], hqHp: 300,
     goal: 0, hordeDir: -1, mod: 'none', hard: false, autoHorde: false, tutorial: true,
@@ -38,7 +38,7 @@ function makeSurvivor(role, name, trait) {
   const pool = NAMES.filter(n => !used.has(n));
   const s = {
     id: S.nextSid++, name: name || (pool.length ? pick(pool) : 'Survivor ' + S.nextSid), role: role || 'idle',
-    energy: rand(0.75, 1), hp: 100, xp: {},
+    energy: rand(0.75, 1), hp: 100, xp: perk('vets') ? Object.fromEntries(ROLE_ORDER.map(r => [r, 30 * perk('vets') * perk('vets')])) : {},
     trait: trait !== undefined ? trait : (Math.random() < 0.7 ? pick(TRAIT_IDS) : null),
   };
   initSurvivor(s);

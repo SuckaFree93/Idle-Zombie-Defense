@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- characters and combat juice
 // Top-down characters drawn facing +x, then rotated. Everything here is visual only:
 // knockback, corpses and rings never change the simulation.
-let CORPSES = [], RINGS = [];
+let CORPSES = [], RINGS = [], ARCS = [];
 const SHIRTS = ['#6a7052', '#7a5246', '#536a80', '#7a7468', '#5c5470', '#8a7650', '#46685a', '#7e5656'];
 const HAIR = ['#2a1c12', '#4a2f1a', '#7a5a32', '#c9a45c', '#1a1a1a', '#8a3a22', '#6b6b6b', '#d8d0c0'];
 const SKIN = ['#f1d3b3', '#d9a67a', '#b07a4f', '#7a5136', '#e8c09a'];
@@ -57,6 +57,8 @@ function updJuice(dt) {
   for (const c of CORPSES) c.t += dt;
   CORPSES = CORPSES.filter(c => c.t < 9);
   for (const r of RINGS) r.life -= dt;
+  for (const a of ARCS) a.life -= dt;
+  ARCS = ARCS.filter(a => a.life > 0);
   RINGS = RINGS.filter(r => r.life > 0);
 }
 
@@ -157,6 +159,18 @@ function drawZombies() {
       const w = z.r * 2 + 6, r = clamp(z.hp / z.max, 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - w / 2, y - z.r - 8, w, 3);
       ctx.fillStyle = r > 0.5 ? '#9be36b' : r > 0.25 ? '#f2c14e' : '#ff5d5d'; ctx.fillRect(x - w / 2, y - z.r - 8, w * r, 3);
+    }
+  }
+  for (const a of ARCS) {
+    const al = a.life / a.max, segs = Math.max(3, Math.round(dist(a.x0, a.y0, a.x1, a.y1) / 12));
+    const nx = -(a.y1 - a.y0), ny = a.x1 - a.x0, nl = Math.hypot(nx, ny) || 1;
+    for (const [w, col] of [[5, `rgba(120,220,255,${0.35 * al})`], [1.8, `rgba(235,252,255,${al})`]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x0, a.y0);
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs, j = Math.sin(a.seed + i * 12.9 + performance.now() / 40) * 7;
+        ctx.lineTo(a.x0 + (a.x1 - a.x0) * t + nx / nl * j, a.y0 + (a.y1 - a.y0) * t + ny / nl * j);
+      }
+      ctx.lineTo(a.x1, a.y1); ctx.stroke();
     }
   }
   for (const r of RINGS) {

@@ -142,6 +142,25 @@ try {
   check('phone layout fits 390px', await mp.evaluate(() => document.documentElement.scrollWidth <= 392));
   await mob.close();
 
+  // ---- late game: Tesla Coil, field projects, new Beacon perks
+  const late = await pg.evaluate(() => {
+    const r = {};
+    S.slots[HQ_SLOT].l = 5; S.res.scrap = 1e5; S.res.power = 5000; S.res.intel = 5000;
+    const free = S.slots.findIndex(b => !b); sel = free; doAct('build', 'tesla'); sel = -1;
+    r.built = S.slots[free] && S.slots[free].t === 'tesla';
+    Z.length = 0; spawnZombie('shambler'); spawnZombie('shambler'); spawnZombie('shambler');
+    const c = slotC(free); Z.forEach((z, k) => { z.x = c.x + 40 + k * 20; z.y = c.y; z.st = 'stop'; });
+    const hp0 = Z.reduce((a, z) => a + z.hp, 0), p0 = S.res.power;
+    for (let i = 0; i < 40; i++) updDefense(0.05);
+    r.chain = Z.filter(z => z.hp < z.max || z.dead).length >= 2 && S.res.power < p0;
+    S.research.fortress = true; const d0 = dmgMult();
+    doAct('project', 'drills'); r.proj = proj('drills') === 1 && dmgMult() > d0;
+    Z.length = 0; ARCS.length = 0;
+    return r;
+  });
+  check('Tesla Coil builds and chains lightning on Power', late.built && late.chain, JSON.stringify(late));
+  check('field projects fund and boost damage', late.proj);
+
   // ---- release safety: unreadable saves, backups, prefs, a second tab, crash screen
   const rc = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const ra = await rc.newPage(); watch(ra);

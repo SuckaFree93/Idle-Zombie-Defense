@@ -210,6 +210,8 @@ function buildHTML() {
     if (nxt) {
       h += `<div class="sub" style="margin-top:6px">Next: <span style="color:var(--text)">${nxt}</span></div>`;
       if (b.l >= ml) h += `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(b.l)} to upgrade further.</div>`;
+      const cc = buildCost(b.t, b.l), cp = caps(), over = Object.keys(cc).filter(k => cc[k] > cp[k]);
+      if (over.length) h += `<div class="sub" style="color:var(--danger)">Costs more ${over.map(k => RI[k].name).join(' and ')} than you can store. Build or upgrade Storage Depots.</div>`;
       h += `<div class="row" style="margin-top:6px"><div class="grow costs">${costStr(buildCost(b.t, b.l))}</div>
         <div class="btnrow"><button class="btn pri sm" data-act="upgrade" data-arg="${sel}" title="U">Upgrade to ${roman(b.l + 1)}</button>
         <button class="btn sm" data-act="upgradeN" data-arg="${sel}:5" title="Upgrade up to 5 levels while affordable">x5</button>
@@ -227,7 +229,7 @@ function buildHTML() {
   BUILD_ORDER.forEach((t, idx) => {
     const d = BD[t], n = S.slots.filter(b => b && b.t === t).length, locked = hqL() < d.hq;
     h += `<div class="card${locked ? ' locked' : ''}"><div class="row"><div class="sw" style="background:${d.col}">${d.abbr}</div>
-      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx]}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
+      <div class="grow"><div class="nm2">${d.name}${n ? ` <span class="sub">x${n}</span>` : ''} <kbd>${BUILD_KEYS[idx].toUpperCase()}</kbd></div><div class="sub">${d.info(1)}${d.pw ? `, uses ${d.pw} Power/s` : ''}</div>
       ${locked ? `<div class="sub" style="color:var(--accent)">Requires Command Post level ${roman(d.hq)}</div>` : `<div class="costs">${costStr(buildCost(t, 0))}</div>`}</div>
       <button class="btn sm" data-act="build" data-arg="${t}">Build</button></div></div>`;
   });
@@ -285,8 +287,17 @@ function researchHTML() {
     }
     h += `</div>`;
   }
+  h += `<div class="tier"><h3>Field Projects <span class="sub">repeatable</span></h3>`;
+  if (!projUnlocked()) h += `<div class="sub">Unlocks after any Tier IV research. Turns spare Intel into permanent bonuses for this sector.</div>`;
+  else for (const p of PROJECTS) {
+    const l = proj(p.id);
+    h += `<div class="card"><div class="rnode"><div class="grow"><div class="nm2">${p.name} <span class="sub">level ${l}</span></div><div class="sub">${l ? p.desc(l) : 'Not started'}<br>Next: <span style="color:var(--text)">${p.desc(l + 1)}</span></div></div>
+      <div style="text-align:right">${costStr({ intel: projectCost(l) })}<br><button class="btn sm" style="margin-top:4px" data-act="project" data-arg="${p.id}">Fund</button></div></div></div>`;
+  }
+  h += `</div>`;
   return h;
 }
+function projUnlocked() { return RS.some(r => r.tier === 4 && has(r.id)); }
 function sectorHTML() {
   const b = beaconsFor(), cleared = S.wave - 1, md = MODS[S.mod];
   let h = `<div class="card"><div class="nm2">Sector ${S.meta.sector}${S.hard ? '<span class="badge">HARD</span>' : ''}</div>

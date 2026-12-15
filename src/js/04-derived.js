@@ -4,10 +4,13 @@ function hqL() { return S.slots[HQ_SLOT].l; }
 function has(r) { return !!S.research[r]; }
 function perk(id) { return (S.meta.perks && S.meta.perks[id]) || 0; }
 function roleCount(r) { return S.survivors.filter(s => s.role === r).length; }
-function prodMult() { return (1 + 0.1 * perk('prod')) * (S.mod === 'calm' ? 0.9 : 1) * (1 + 0.02 * achCount()); }
-function dmgMult() { return (1 + 0.08 * perk('dmg')) * (has('ballistics') ? 1.3 : 1); }
+function proj(id) { return (S.proj && S.proj[id]) || 0; }
+function projTotal() { return PROJECTS.reduce((a, p) => a + proj(p.id), 0); }
+function teslaChain(l) { return 3 + Math.floor(l / 3); }
+function prodMult() { return (1 + 0.1 * perk('prod')) * (1 + 0.06 * proj('logist')) * (S.mod === 'calm' ? 0.9 : 1) * (1 + 0.02 * achCount()); }
+function dmgMult() { return (1 + 0.08 * perk('dmg')) * (1 + 0.06 * proj('drills')) * (has('ballistics') ? 1.3 : 1); }
 function caps() {
-  const m = (1 + 0.6 * lv('store')) * Math.pow(1.4, hqL() - 1);
+  const m = (1 + 0.6 * lv('store')) * Math.pow(1.55, hqL() - 1) * (1 + 0.25 * perk('store'));
   return { scrap: 300 * m, food: 200 * m, ammo: 150 * m, power: 100 * m, intel: 200 * m };
 }
 // wall: four independent sides (0 N, 1 E, 2 S, 3 W)
@@ -23,7 +26,7 @@ function barrSide(k) {
   S.slots.forEach((b, i) => { if (b && b.t === 'barr' && SLOT_SIDES[i].includes(k)) n += b.l * (SLOT_SIDES[i].length === 1 ? 1 : 0.75); });
   return n;
 }
-function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')); }
+function wallMult() { return (has('walls') ? 1.4 : 1) * (has('fortress') ? 1.5 : 1) * (1 + 0.15 * perk('walls')) * (1 + 0.06 * proj('masonry')); }
 function sideMax(k) { return (120 + 60 * (hqL() - 1) + 150 * barrSide(k)) * wallMult() * (dmod('glass') ? 0.5 : 1); }
 function sideArmor(k) { return barrSide(k) + (has('fortress') ? 3 : 0); }
 function wallRatio(k) { return clamp(S.walls[k] / sideMax(k), 0, 1); }
@@ -49,7 +52,7 @@ function offlineCap() { return (8 + 2 * perk('watch')) * 3600; }
 function offlineEff() { return (has('offline') ? 0.8 : 0.5) + 0.05 * perk('watch'); }
 function buildCost(t, l) {
   if (t === 'hq') {
-    const c = { scrap: Math.ceil(150 * Math.pow(2.2, l - 1)) };
+    const c = { scrap: Math.ceil(150 * Math.pow(2.05, l - 1)) };
     if (l >= 2) { c.food = Math.ceil(50 * Math.pow(2, l - 2)); c.power = Math.ceil(30 * Math.pow(1.9, l - 2)); }
     return c;
   }
@@ -68,7 +71,7 @@ function gain(c) { const cp = caps(); for (const k in c) S.res[k] = clamp(S.res[
 function costStr(c) { return Object.keys(c).map(k => `<span class="cost" data-r="${k}" data-a="${c[k]}" style="color:${RI[k].c}">${RI[k].ico} ${fmt(c[k])}</span>`).join(''); }
 function slotC(i) { const r = Math.floor(i / GRID), c = i % GRID; return { x: GX + c * CELL + CELL / 2, y: GY + r * CELL + CELL / 2 }; }
 function isInside(x, y) { return x > WALL.x0 && x < WALL.x1 && y > WALL.y0 && y < WALL.y1; }
-function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10 * (S.hard ? 1.75 : 1)) : 0; }
+function beaconsFor() { const c = S.wave - 1; return c >= 10 ? Math.floor(Math.pow(c, 1.5) / 10 * (S.hard ? 1.75 : 1) * (1 + 0.1 * perk('amp'))) : 0; }
 function jobLv(s, r) { return Math.min(10, Math.floor(Math.sqrt((s.xp[r] || 0) / 30))); }
 function traitMult(s, r) {
   const t = s.trait;

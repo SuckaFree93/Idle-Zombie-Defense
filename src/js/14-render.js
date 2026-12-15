@@ -263,6 +263,16 @@ function drawIcon(type, col, t, i, unpowered) {
       if (st && st.firing) { ctx.fillStyle = 'rgba(255,140,60,0.5)'; ctx.beginPath(); ctx.arc(0, -6, 11 + Math.random() * 3, 0, TAU); ctx.fill(); }
       break;
     }
+    case 'tesla': {
+      const st = T[i], on = !unpowered && st && st.flash > 0;
+      ctx.fillStyle = '#26323c'; ctx.beginPath(); ctx.arc(0, 4, 15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#b87333'; ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 6 - k * 4.5, 7 - k, 2.4, 0, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = on ? '#ffffff' : '#9ef0ff'; ctx.globalAlpha = on ? 1 : 0.6 + 0.3 * Math.sin(t * 7 + i);
+      ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      if (!unpowered && Math.sin(t * 13 + i * 3) > 0.7) { ctx.strokeStyle = 'rgba(200,245,255,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(rand(-9, 9), rand(-16, -4)); ctx.stroke(); }
+      break;
+    }
     case 'barr':
       ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(14, 12); ctx.moveTo(14, -12); ctx.lineTo(-14, 12); ctx.stroke();
       ctx.strokeStyle = '#b8c0c8'; ctx.lineWidth = 1.5;

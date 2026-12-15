@@ -53,6 +53,7 @@ const TURRET = {
   shotgun: { dmg: 4,  g: 1.45, rng: 115, rg: 8,  cd: 1.2, ammo: 1, pellets: 5 },
   sniper:  { dmg: 40, g: 1.5,  rng: 300, rg: 20, cd: 2.5, ammo: 1, pierce: true },
   flame:   { dmg: 14, g: 1.45, rng: 92,  rg: 6,  cd: 0,   ammo: 0.4, flame: true },
+  tesla:   { dmg: 60, g: 1.45, rng: 150, rg: 8,  cd: 1.5, ammo: 0, power: 2, tesla: true },
 };
 const BD = {
   scav:    { name: 'Scavenger Post',  cost: { scrap: 30 }, col: '#e08a3c', pw: 0,   abbr: 'SC', hq: 1,
@@ -79,9 +80,11 @@ const BD = {
              info: l => `${f1(towerDmg('sniper', l))} armor-piercing dmg, range ${Math.round(towerRange('sniper', l))}, targets the toughest` },
   flame:   { name: 'Flame Turret',    cost: { scrap: 110, power: 20 }, col: '#ff5a3c', pw: 0.5, abbr: 'FT', hq: 3,
              info: l => `${f1(towerDmg('flame', l))} dmg/s to everything in a cone, range ${Math.round(towerRange('flame', l))}` },
+  tesla:   { name: 'Tesla Coil',      cost: { scrap: 600, power: 200 }, col: '#9ef0ff', pw: 1.2, abbr: 'TC', hq: 5,
+             info: l => `Lightning arcs through ${teslaChain(l)} zombies for ${f1(towerDmg('tesla', l))} dmg, ignores armor, ${TURRET.tesla.power * l} Power/shot, no Ammo` },
 };
-const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store', 'shotgun', 'sniper', 'flame'];
-const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+const BUILD_ORDER = ['scav', 'farm', 'gen', 'tower', 'barr', 'shop', 'shelter', 'radio', 'store', 'shotgun', 'sniper', 'flame', 'tesla'];
+const BUILD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 't'];
 
 const ZT = {
   shambler: { name: 'Shambler', hp: 20,  spd: 23, dps: 4,  r: 7,   col: '#7fae4e', drop: 1 },
@@ -123,7 +126,18 @@ const PERKS = [
   { id: 'caravan', name: 'Survivor Caravan', max: 3,  cost: l => 3 * (l + 1), desc: l => `Start each sector with +${l} survivor${l === 1 ? '' : 's'}` },
   { id: 'watch',   name: 'Long Watch',       max: 4,  cost: l => 2 + l, desc: l => `Offline cap +${2 * l}h, offline efficiency +${5 * l}%` },
   { id: 'notes',   name: 'Field Notes',      max: 1,  cost: () => 8,    desc: () => 'Start each sector with all Tier I research done' },
+  { id: 'store',   name: 'Deep Storage',     max: 4,  cost: l => 2 + l, desc: l => `+${25 * l}% storage for all resources` },
+  { id: 'vets',    name: 'Veteran Recruits', max: 3,  cost: l => 3 + 2 * l, desc: l => `New survivors start at job level ${l} in every job` },
+  { id: 'hqstart', name: 'Forward Base',     max: 2,  cost: l => 6 + 4 * l, desc: l => `Start each sector with the Command Post at level ${roman(l + 1)}` },
+  { id: 'amp',     name: 'Beacon Amplifier', max: 5,  cost: l => 3 + l, desc: l => `+${10 * l}% Beacons from evacuating` },
 ];
+// Repeatable late-game Intel projects (unlock after any Tier IV research; reset on evacuation)
+const PROJECTS = [
+  { id: 'drills',  name: 'Weapon Drills',   desc: l => `+${6 * l}% all damage` },
+  { id: 'masonry', name: 'Masonry Crews',   desc: l => `+${6 * l}% wall HP` },
+  { id: 'logist',  name: 'Supply Logistics', desc: l => `+${6 * l}% all production` },
+];
+function projectCost(l) { return Math.ceil(300 * Math.pow(1.35, l)); }
 const PERKMAP = Object.fromEntries(PERKS.map(p => [p.id, p]));
 
 const MODS = {
@@ -164,6 +178,11 @@ const GOALS = [
   { text: 'Survive the boss night on wave 5', done: () => S.wave >= 6, reward: { intel: 30 }, hl: () => null },
   { text: 'Clear wave 10 to unlock Evacuation', done: () => S.wave >= 11, reward: { scrap: 150 }, hl: () => null },
   { text: 'Clear wave 25', done: () => S.wave >= 26, reward: { scrap: 500, intel: 60 }, hl: () => null },
+  { text: 'Build a Tesla Coil (needs Command Post V)', done: () => lv('tesla') > 0, reward: { power: 300, intel: 100 }, hl: () => buildHL('tesla') },
+  { text: 'Fund a Field Project in the Research tab', done: () => projTotal() > 0, reward: { intel: 150 },
+    hl: () => tab !== 'research' ? tabSel('research') : '[data-act="project"]:not(:disabled)' },
+  { text: 'Clear wave 30', done: () => S.wave >= 31, reward: { scrap: 2000, intel: 200 }, hl: () => null },
+  { text: 'Clear wave 40', done: () => S.wave >= 41, reward: { scrap: 6000, intel: 500 }, hl: () => null },
   { text: 'Clear wave 50 to secure the sector', done: () => S.wave >= 51, reward: { intel: 200 }, hl: () => null },
 ];
 

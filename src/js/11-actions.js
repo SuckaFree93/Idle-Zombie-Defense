@@ -14,6 +14,7 @@ function canDo(act, arg) {
     case 'roleAdd': return freeIdle().length > 0;
     case 'roleSub': return roleCount(arg) > 0;
     case 'research': { const r = RSMAP[arg]; return !has(arg) && r.req.every(has) && S.res.intel >= r.cost; }
+    case 'project': return projUnlocked() && S.res.intel >= projectCost(proj(arg));
     case 'perk': { const p = PERKMAP[arg], l = perk(arg); return !S.daily && l < p.max && S.meta.beacons >= p.cost(l); }
     case 'evac': return !S.daily && beaconsFor() > 0;
     case 'expedition': return canExpedition();
@@ -86,6 +87,12 @@ function doAct(act, arg) {
       log(`Research complete: ${r.name}.`, 'good'); sfx('win');
       break;
     }
+    case 'project': {
+      const l = proj(arg); S.res.intel -= projectCost(l);
+      withMaxDelta(() => { S.proj[arg] = l + 1; });
+      log(`Field project: ${PROJECTS.find(p => p.id === arg).name} level ${l + 1}.`, 'good'); sfx('win');
+      break;
+    }
     case 'perk': {
       const p = PERKMAP[arg], l = perk(arg);
       S.meta.beacons -= p.cost(l);
@@ -131,6 +138,7 @@ function confirmEvac() {
 function startSector(meta, hard) {
   S = newState(meta);
   S.hard = !!hard;
+  if (perk('hqstart')) S.slots[HQ_SLOT].l = 1 + perk('hqstart');
   if (S.meta.sector > 1) S.mod = pick(Object.keys(MODS).filter(k => k !== 'none'));
   const st = perk('start');
   if (st) gain({ scrap: 100 * st, food: 50 * st, ammo: 50 * st });
@@ -165,7 +173,7 @@ function hardReset() {
 function resetTransient() {
   Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
   ammoUsed = 0; ammoUseEMA = 0; histAcc = 0;
-  EP = []; CORPSES = []; RINGS = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
+  EP = []; CORPSES = []; RINGS = []; ARCS = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
   night = { queue: [], timer: 0, interval: 1, total: 0 };
   hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
   econ = computeRates({ scav: 0, farm: 0, nScav: 0, nFarm: 0 });

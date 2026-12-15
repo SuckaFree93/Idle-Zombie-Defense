@@ -196,6 +196,15 @@ function updDefense(dt) {
     const ta = Math.atan2(t.y - c.y, t.x - c.x);
     st.ang = lerpAng(st.ang, ta, Math.min(1, dt * (tt.pierce ? 6 : 12)));
     const mx = c.x + Math.cos(st.ang) * 14, my = c.y - 6 + Math.sin(st.ang) * 14;
+    if (tt.tesla) {
+      const pc = tt.power * b.l;
+      if (st.cool <= 0 && S.res.power >= pc + caps().power * 0.1) {   // keeps a 10% reserve for the base
+        S.res.power -= pc;
+        teslaStrike(c.x, c.y - 8, t, towerDmg(b.t, b.l), teslaChain(b.l));
+        st.cool = tt.cd / rate; st.flash = 0.12; sfx('zap');
+      }
+      continue;
+    }
     if (tt.flame) {
       if (S.res.ammo <= 0) continue;
       const use = Math.min(S.res.ammo, tt.ammo * dt * b.l);
@@ -227,13 +236,27 @@ function updDefense(dt) {
     }
   }
 }
+// chain lightning: jumps to the nearest unhit zombie, losing 15% per jump, ignores armor
+function teslaStrike(x, y, first, dmg, n) {
+  const hit = new Set(); let cur = first, px = x, py = y, d = dmg;
+  for (let k = 0; k < n && cur; k++) {
+    ARCS.push({ x0: px, y0: py, x1: cur.x, y1: cur.y, life: 0.18, max: 0.18, seed: Math.random() * 99 });
+    hit.add(cur); px = cur.x; py = cur.y;
+    hitZ(cur, d, { pierce: true });
+    d *= 0.85;
+    let best = null, bd = 95;
+    for (const z of Z) if (!z.dead && !hit.has(z)) { const dd = dist(z.x, z.y, px, py); if (dd < bd) { bd = dd; best = z; } }
+    cur = best;
+  }
+  if (ARCS.length > 40) ARCS.splice(0, ARCS.length - 40);
+}
 // rough defense estimate used by the auto-trigger
 function defenseDPS() {
   let d = hqDmg() / 0.8;
   S.slots.forEach(b => {
     if (!b || !isTurret(b.t)) return;
     const tt = TURRET[b.t], dm = towerDmg(b.t, b.l);
-    d += tt.flame ? dm * 1.5 : dm * (tt.pellets ? tt.pellets * 0.6 : 1) / tt.cd;
+    d += tt.flame ? dm * 1.5 : tt.tesla ? dm * teslaChain(b.l) * 0.7 / tt.cd : dm * (tt.pellets ? tt.pellets * 0.6 : 1) / tt.cd;
   });
   for (const s of S.survivors) if (s.role === 'guard') d += 5 * dmgMult() * workMult(s, 'guard') * 0.7;
   return d;
