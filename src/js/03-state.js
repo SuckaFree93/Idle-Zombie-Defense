@@ -15,6 +15,7 @@ function newState(meta) {
   m.perks = Object.assign({}, (meta && meta.perks) || {});
   m.life = Object.assign({ kills: 0, bosses: 0, expeditions: 0, cleanWave: false }, (meta && meta.life) || {});
   m.ach = Object.assign({}, (meta && meta.ach) || {});
+  m.tips = Object.assign({}, (meta && meta.tips) || {});
   m.dailyBest = Object.assign({}, (meta && meta.dailyBest) || {});
   const st = {
     v: 3,

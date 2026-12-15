@@ -35,7 +35,7 @@ An idle zombie survival base-builder that runs in your browser. Build a walled c
 | Key | Action |
 |---|---|
 | Q W E R | Build, Survivors, Research, Sector tabs |
-| 1–9, 0, -, = | Build a structure |
+| 1–9, 0, -, =, T | Build a structure |
 | Arrow keys | Move the slot selection |
 | U / Shift+U | Upgrade the selected building once / as far as you can afford |
 | Space | Trigger the horde early |

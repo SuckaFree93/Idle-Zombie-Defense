@@ -64,6 +64,7 @@ function render() {
   drawDrop();
   drawWeather();
   drawSelection();
+  drawCoach();
   drawTexts();
   ctx.restore();
   drawFlash();

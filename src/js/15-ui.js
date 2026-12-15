@@ -45,6 +45,8 @@ function renderTip() {
   tip.style.top = (r.bottom + 6) + 'px';
 }
 function uiTick() {
+  coachTick(0.2);
+  const lg = $('#legend'); if (lg && S.wave > 3 && !lg.dataset.auto) { lg.dataset.auto = '1'; lg.classList.add('min'); }
   const c = caps(), dr = displayRates();
   for (const k of RES) {
     const e = chipEls[k], v = S.res[k];
@@ -177,7 +179,8 @@ function checkGoals() {
   if (g.done()) {
     gain(g.reward);
     const rw = Object.keys(g.reward).map(k => `+${g.reward[k]} ${RI[k].name}`).join(', ');
-    toast(`Goal complete: ${rw}`, 'good'); log(`Goal complete: ${g.text} (${rw})`, 'good');
+    toast(`Goal complete: ${rw}`, 'good'); log(`Goal complete: ${g.text} (${rw})`, 'good'); sfx('win');
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     S.goal++;
     return checkGoals();
   }
@@ -223,7 +226,7 @@ function buildHTML() {
     const sides = SLOT_SIDES[sel].map(k => SIDE_NAME[k]).join(' and ');
     h += `<div class="card sel"><div class="row"><div class="grow"><div class="nm2">Empty slot selected</div><div class="sub">Pick a structure below to build it here. A Barricade here would protect the ${sides} wall.</div></div><button class="btn sm" data-act="deselect">✕</button></div></div>`;
   } else {
-    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot. Keys 1-9, 0, -, = build.</div>`;
+    h += `<div class="sub" style="margin-bottom:8px">Click a slot on the map to choose where to build, or click a structure to see its upgrades. With no slot selected, Build uses the next free slot. Keys 1-9, 0, -, =, T build.</div>`;
   }
   h += `<h3>Structures</h3>`;
   BUILD_ORDER.forEach((t, idx) => {
@@ -385,7 +388,7 @@ function showModal(title, body, btns) {
 }
 function closeModal() { if (tabLocked) return; $('#modal').classList.remove('on'); }
 function showKeys() {
-  const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =', 'Build a structure (into the selected or next free slot)'],
+  const rows = [['Q W E R', 'Build, Survivors, Research, Sector tabs'], ['1-9, 0, -, =, T', 'Build a structure (into the selected or next free slot)'],
     ['Arrow keys', 'Move the slot selection'], ['U', 'Upgrade the selected building'], ['Shift + U', 'Upgrade the selected building as far as you can afford'],
     ['Space', 'Trigger the horde early'], ['Z X C', 'Hero abilities (Barrage, Field Surgery, Flashbang)'], ['.', 'Change game speed (1x, 2x, 4x)'], ['Click a survivor', 'Show their details and change their job'], ['A', 'Toggle auto-horde'], ['M', 'Toggle sound'], ['Esc', 'Close a dialog or clear the selection'], ['?', 'Show this list']];
   showModal('Keyboard shortcuts', `<div class="keys">${rows.map(r => `<span><kbd>${r[0]}</kbd></span><span>${r[1]}</span>`).join('')}</div>`, [{ label: 'Close', cls: 'pri' }]);

@@ -17,6 +17,8 @@ cv.addEventListener('click', e => {
   for (const s of S.survivors) { if (s.away) continue; const d = Math.hypot(p.x - s.x, p.y - s.y); if (d < bd) { bd = d; best = s; } }
   if (best) { selSurv = best.id; if (tab !== 'surv') setTab('surv'); else { refreshPanel(true); uiTick(); } const sd = $('#survDetail'); if (sd) sd.scrollIntoView({ block: 'nearest' }); return; }
   const i = slotAt(p.x, p.y);
+  const ct = coachTarget();
+  if (ct.ghost && i === ct.idx && canDo('build', ct.ghost)) { sel = i; doAct('build', ct.ghost); return; }
   sel = (i === sel) ? -1 : i;
   if (tab !== 'build') setTab('build');
   refreshPanel(true); uiTick();
@@ -83,3 +85,4 @@ $('#btnSpeed').addEventListener('click', () => doAct('speed'));
 window.addEventListener('beforeunload', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
+$('#legend').addEventListener('click', e => e.currentTarget.classList.toggle('min'));

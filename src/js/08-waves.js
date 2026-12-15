@@ -13,6 +13,7 @@ function startNight(bonus) {
   toast(`Night ${S.wave}: ${night.total} zombies${from}${S.wave % 5 === 0 ? '. BOSS NIGHT!' : ''}`, 'warn');
   log(`Wave ${S.wave} begins${from}: ${night.total} undead (${types})${bonus > 1.001 ? `, +${Math.round((bonus - 1) * 100)}% bonus` : ''}`, 'warn');
   sfx('horn');
+  coachTip('night');
 }
 function endNight() {
   const n = S.wave, b = S.earlyBonus;
@@ -20,7 +21,7 @@ function endNight() {
   const rm = (S.hard ? 1.5 : 1) * (S.mod === 'long' ? 1.3 : 1);
   const rw = { scrap: Math.round((20 + 7 * n) * b * prodMult() * rm), intel: Math.round((3 + n) * b * rm * (S.mod === 'iron' ? 1.25 : 1)) };
   gain(rw);
-  S.stats.wavesCleared++; overrunStreak = 0;
+  S.stats.wavesCleared++; overrunStreak = 0; coachTip('cleared');
   S.meta.bestWave = Math.max(S.meta.bestWave, n);
   S.wave++;
   S.phase = 'day'; S.dayLen = dayLength(S.wave); S.dayTimer = S.dayLen; S.earlyBonus = 1;

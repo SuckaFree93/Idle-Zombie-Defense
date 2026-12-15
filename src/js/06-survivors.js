@@ -114,6 +114,7 @@ function hurtSurvivor(s, amt) {
   if (s.trait === 'coward' || s.dead || s.away) return;
   s.hp -= amt * (s.trait === 'tough' ? 0.5 : 1);
   s.hurtT = 0.15;
+  if (amt >= 5) coachTip('hurt');
   if (s.hp <= 0) {
     const deathChance = has('triage') ? 0.25 : 0.5;
     if (S.survivors.length > 1 && !s.hero && Math.random() < deathChance) return killSurvivor(s);

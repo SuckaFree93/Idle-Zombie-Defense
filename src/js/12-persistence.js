@@ -37,6 +37,8 @@ function hydrate(d) {
   st.meta.life = { kills: num(lf.kills, 0), bosses: num(lf.bosses, 0), expeditions: num(lf.expeditions, 0), cleanWave: !!lf.cleanWave };
   const ach = {}; for (const a of ACH) if (st.meta.ach && st.meta.ach[a.id]) ach[a.id] = true;
   st.meta.ach = ach;
+  const tips = {}; for (const k in TIPS) if (st.meta.tips && st.meta.tips[k]) tips[k] = true;
+  st.meta.tips = tips;
   const db = {}; for (const k in (st.meta.dailyBest || {})) if (/^\d{4}-\d\d-\d\d$/.test(k)) db[k] = num(st.meta.dailyBest[k], 0);
   st.meta.dailyBest = db;
   for (const k of RES) st.res[k] = Math.max(0, num(d.res && d.res[k], st.res[k]));

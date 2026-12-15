@@ -142,6 +142,15 @@ try {
   check('phone layout fits 390px', await mp.evaluate(() => document.documentElement.scrollWidth <= 392));
   await mob.close();
 
+  // ---- onboarding tips show once, and the coach ghost builds on click
+  const coach = await pg.evaluate(() => {
+    S.tutorial = true; S.meta.tips = {}; coachQ = []; coachOn = null;
+    coachTip('night'); const shown = $('#coach').classList.contains('on') && $('#coach').textContent.includes('Night has fallen');
+    hideTip(); coachTip('night'); const again = coachOn !== null || coachQ.length > 0;
+    return { shown, again };
+  });
+  check('coach tips show once', coach.shown && !coach.again, JSON.stringify(coach));
+
   // ---- late game: Tesla Coil, field projects, new Beacon perks
   const late = await pg.evaluate(() => {
     const r = {};
