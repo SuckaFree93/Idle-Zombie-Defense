@@ -165,7 +165,7 @@ function hardReset() {
 function resetTransient() {
   Z = []; P = []; FX = []; TXT = []; T = {}; sel = -1;
   ammoUsed = 0; ammoUseEMA = 0; histAcc = 0;
-  EP = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
+  EP = []; CORPSES = []; RINGS = []; drop = null; eventPlan = null; infectTimer = 0; buffs = { barrage: 0 }; selSurv = -1; flashT = 0;
   night = { queue: [], timer: 0, interval: 1, total: 0 };
   hqGun = { cool: 0, ang: -Math.PI / 2, flash: 0 };
   econ = computeRates({ scav: 0, farm: 0, nScav: 0, nFarm: 0 });

@@ -15,7 +15,7 @@ function update(dt) {
   updEP(dt);
   if (S.phase === 'night' && S.walls.some(v => v <= 0)) S.nightBreached = true;
   Z = Z.filter(z => !z.dead);
-  updFX(dt);
+  updFX(dt); updJuice(dt);
   shake = Math.max(0, shake - dt * 18);
   breachFlash = Math.max(0, breachFlash - dt * 1.5);
   const k = 1 - Math.exp(-dt / 3);

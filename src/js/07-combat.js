@@ -71,7 +71,7 @@ function updZombie(z, dt) {
     S.walls[k] = Math.max(0, S.walls[k] - dps * dt);
     hurtNear(z.x, z.y, 24, d.dps * sc * 0.12 * dt);
     z.atk += dt;
-    if (z.atk > 0.7) { z.atk = 0; dust(z.x, z.y); if (d.dps > 10) shake = Math.max(shake, d.boss ? 4 : 2.5); sfx('thud'); }
+    if (z.atk > 0.7) { z.atk = 0; dust(z.x, z.y); juiceWallHit(z); if (d.dps > 10) shake = Math.max(shake, d.boss ? 4 : 2.5); sfx('thud'); }
     if (S.walls[k] <= 0 && !breachAnnounced[k]) {
       breachAnnounced[k] = true;
       toast(`The ${SIDE_NAME[k]} wall is BREACHED!`, 'warn'); log(`${SIDE_NAME[k][0].toUpperCase() + SIDE_NAME[k].slice(1)} wall breached!`, 'warn'); sfx('alarm');
@@ -96,6 +96,7 @@ function explode(z, target) {
     FX.push({ x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.4, 0.9), max: 0.9, col: i % 3 ? '#b07ad8' : '#e0c3ff', sz: rand(2, 4.5) });
   }
   addText(z.x, z.y - 14, '-' + Math.round(dmg), '#ff8080');
+  ring(z.x, z.y, 6, 55, 0.45, '#d9a8ff');
   shake = Math.max(shake, 6); sfx('boom');
   if (target === 'hq' && S.hqHp <= 0) overrun();
 }
@@ -112,6 +113,7 @@ function toughestZombie(x, y, r) {
 function fire(x, y, t, dmg, col, splash, pierce, owner) {
   P.push({ x, y, px: x, py: y, t, tx: t.x, ty: t.y, dmg, col, splash, pierce, owner, spd: pierce ? 1400 : 560, done: false });
   FX.push({ x, y, vx: 0, vy: 0, life: 0.06, max: 0.06, col: '#fff3c4', sz: 4 });
+  if (!pierce) casing(x, y, Math.atan2(t.y - y, t.x - x));
 }
 function firePellet(x, y, ang, dmg, range) {
   P.push({ pellet: true, x, y, px: x, py: y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, left: range, dmg, col: '#ffc37a', done: false });
@@ -136,6 +138,7 @@ function updProjectile(p, dt) {
     }
     if (p.splash) {
       for (const z of Z) if (z !== p.t && !z.dead && dist(z.x, z.y, p.tx, p.ty) < p.splash) hitZ(z, p.dmg * 0.4);
+      ring(p.tx, p.ty, 4, p.splash, 0.3, '#ffb35a');
       for (let i = 0; i < 6; i++) { const a = rand(0, TAU), v = rand(20, 70); FX.push({ x: p.tx, y: p.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4, max: 0.4, col: i % 2 ? '#ff9d3c' : '#ffd36b', sz: 2.5 }); }
     }
     return;
@@ -151,7 +154,7 @@ function hitZ(z, dmg, o) {
   if (o && o.dot) e = e * (d.armor ? 0.7 : 1);
   else e = (o && o.pierce) ? e : Math.max(1, e - (d.armor || 0));
   z.hp -= e;
-  if (!(o && o.dot)) { z.hit = 0.08; sparks(z.x, z.y, '#d7f5a0', 2); }
+  if (!(o && o.dot)) { z.hit = 0.08; juiceHit(z, e, !!(o && o.pierce) || e >= 25); }
   if (z.hp <= 0) { killZ(z); return true; }
   return false;
 }
@@ -176,6 +179,7 @@ function killZ(z) {
     FX.push({ x: z.x, y: z.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.8), max: 0.8, col: i % 2 ? d.col : '#3b4a24', sz: rand(1.5, 3.5) });
   }
   FX.push({ x: z.x, y: z.y, vx: 0, vy: 0, life: 6, max: 6, col: 'rgba(40,52,22,0.55)', sz: z.r + 2, decal: true });
+  juiceKill(z);
   sfx('die');
 }
 function updDefense(dt) {
